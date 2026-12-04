@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veil of the Hollow Moon</title>
+<style>
+:root{--g:#e8c986;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#08070d;color:#f4efe7;font-family:Georgia,"Times New Roman",serif}canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 36%,#30233f,#171321 45%,#07070d);z-index:5;text-align:center;overflow:auto;padding:24px}
+#ov:before{content:"";position:absolute;inset:16px;border:1px solid #e8c98633;pointer-events:none}
+.panel{width:min(1000px,94vw);padding:18px 0;position:relative}
+h1{font-size:clamp(30px,5.4vw,64px);line-height:1.05;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 16px;text-shadow:0 0 26px #9c73c1}
+.sub{color:var(--g);letter-spacing:.22em;font-size:clamp(10px,1.4vw,13px)}
+.cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:28px 0}
+.card{width:min(250px,85vw);padding:16px;border:1px solid #55475e;background:linear-gradient(155deg,#261e30,#0d0c15);cursor:pointer;transition:.2s}
+.card:hover,.card.selected{border-color:var(--g);transform:translateY(-4px);box-shadow:0 12px 30px #0008}
+.card h2{color:var(--g);font-weight:400;font-size:18px;letter-spacing:.14em;margin:8px 0}.card p{font-size:14px;line-height:1.5;color:#c4bdcc;margin:0 0 10px}.card small{font-size:10px;letter-spacing:.14em;color:#988ca8}
+.btn{margin:6px;padding:13px 28px;background:linear-gradient(180deg,#3a2b43,#1a1522);color:var(--g);border:1px solid #b99a67;font:inherit;font-size:14px;letter-spacing:.14em;cursor:pointer}.btn:hover{background:#55405d}
+.story{max-width:720px;margin:26px auto 30px;font-size:clamp(17px,2vw,21px);line-height:1.8;color:#e0d8e5}
+#hud{position:fixed;top:14px;left:14px;padding:12px 16px;line-height:1.6;z-index:2;background:linear-gradient(110deg,#0c0a12e6,#0c0a1260);border-left:2px solid #a9824f;font-size:14px}
+#help{position:fixed;right:14px;bottom:12px;text-align:right;font-size:11px;line-height:1.8;color:#d4cbdc;z-index:2;padding:8px 12px;background:#0a09108c}
+#msg{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#0f0c16f0;border:1px solid #a88b5c;padding:11px 20px;max-width:90vw;text-align:center;z-index:3;opacity:0;color:#f4dfad;font-size:14px;transition:opacity .18s;pointer-events:none}
+#dlg{position:fixed;display:none;left:50%;bottom:5%;transform:translateX(-50%);width:min(740px,88vw);padding:20px 24px;background:#0d0b14f5;border:1px solid #b99a67;z-index:4}
+.dn{color:var(--g);font-size:20px;letter-spacing:.08em}.dt{margin-top:8px;font-size:16px;line-height:1.6}.dh{margin-top:12px;color:#a99eb2;font-size:11px;letter-spacing:.16em}
+@media(max-width:650px){.card{width:44%}.card p{font-size:12px}#hud{font-size:11px;padding:8px 10px}#help{font-size:9px}}
+</style></head><body>
+<canvas id="c"></canvas><div id="hud"></div>
+<div id="help">A/D or arrows: move · W/Space: jump<br>J/K: attack · E: talk / gate · R: restart world</div>
+<div id="msg"></div><div id="dlg"><div class="dn" id="dn"></div><div class="dt" id="dt"></div><div class="dh">Press E to continue</div></div>
+<div id="ov"></div>
+<script>
+"use strict";
+const C=document.getElementById("c"),X=C.getContext("2d");let W,H;
+const sz=()=>{W=C.width=innerWidth;H=C.height=innerHeight};addEventListener("resize",sz);sz();
+const K={};addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=1;if([" ","arrowleft","arrowright","arrowup"].includes(k))e.preventDefault()});addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+const CH={
+knight:{t:"THE KNIGHT",name:"Sir Aldren",spd:270,jump:530,hp:8,dmg:3,kind:0,col:"#a98f72",b:"Balanced sword fighter with strong melee attacks."},
+wizard:{t:"THE WIZARD",name:"Mira the Veiled",spd:220,jump:500,hp:5,dmg:2,kind:1,col:"#8199c8",b:"Fragile spellcaster with powerful ranged magic."},
+horseman:{t:"THE HORSEMAN",name:"The Grey Rider",spd:350,jump:500,hp:7,dmg:2,kind:2,col:"#9a795e",b:"Fast warrior who charges through enemies."}};
+const WD=[
+{n:"Whispering Vale",len:4200,s:["#090d20","#25243c","#49334a"],m:"#d9d4c5",g:"#655347",h:"#121322",d:0,
+i:"The bells of the old kingdom have stopped.<br><br>The Hollow Moon has returned, waking ancient creatures and corrupting the king of Castle Dusk. You are <b>NAME</b>. Three Moon Shards lie scattered across the realm. Begin in Whispering Vale: find the first shard, then pass the Vale Gate.",
+N:[[0,"Elder Rowan","Welcome, traveler. The first Moon Shard rests on the high ledges to the east. Take it, and the Vale Gate will open."],[2,"Mara the Smith","The creatures grow bolder every night. Strike first, strike true."]]},
+{n:"Moonbrook Woods",len:5200,s:["#06140f","#12302b","#2a3a4a"],m:"#cfe0c8",g:"#3f5a45",h:"#0b1a16",d:1,
+i:"Beyond the gate the road dissolves into Moonbrook Woods, where the trees lean toward the Moon like pilgrims. The second shard glows somewhere in the canopy.",
+N:[[0,"Sister Elian","The woods remember the king as he was: gentle, and kind. The Moon took that from him."],[3,"Keeper Tomas","Climb the high branches. The shard sings to those who reach it."]]},
+{n:"Greywatch Ruins",len:6000,s:["#0c1222","#2a3550","#5a5f78"],m:"#c4d4ee",g:"#6d7488",h:"#171b2c",d:2,
+i:"Greywatch Ruins: the outpost where the king's guard made their last stand. Frost clings to the broken pillars, and something watches from the dark.",
+N:[[0,"Captain Vey","We swore to protect him. The shard in these ruins is the last key to Castle Dusk."],[3,"Princess Lyra","My father is still in there. When the Moon breaks he may be freed... or he may fall with it. Choose with care."]]},
+{n:"Castle Dusk",len:5600,s:["#1a0a1c","#3b1736","#6b2a40"],m:"#e0a3a3",g:"#5a3a4a",h:"#1a0c20",d:3,
+i:"Castle Dusk rises ahead, its towers wreathed in violet fire. Three shards burn in your pack and the Moon hangs low and enormous. The Hollow King waits at the end of the hall.",
+N:[[0,"Dying Guard","Turn back... no. Go. End it, for all our sake."]]}];
+const RN=["I","II","III","IV"];
+let choice="knight",game=0,t=0,last=performance.now(),hero=0,cam=0,en=[],npcs=[],loot=[],parts=[],plats=[],gate=null,dialog=0,shards=0,score=0,sc0=0,w=0,fin=0,B=[];
+const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+
+const portrait=k=>{const c=CH[k].col;return `<svg viewBox="0 0 150 145" width="120" height="116"><path d="M43 140Q48 75 75 72Q102 75 107 140" fill="#302633"/><circle cx="75" cy="55" r="25" fill="${c}"/><path d="${k=="wizard"?"M42 48L75 -8L108 48Z":k=="knight"?"M48 53Q50 20 75 18Q100 20 102 53L98 45Q76 38 52 45Z":"M46 60Q48 22 75 20Q102 22 104 60L96 50Q76 36 54 50Z"}" fill="${k=="wizard"?"#41305b":k=="knight"?"#8a8f9c":"#2a2028"}"/><circle cx="66" cy="55" r="3" fill="#fff"/><circle cx="84" cy="55" r="3" fill="#fff"/></svg>`};
+function cut(sub,html,btns){ov.style.display="flex";B=btns.map(b=>b[1]);ov.innerHTML=`<div class="panel"><div class="sub">${sub}</div><div class="story">${html}</div>${btns.map((b,i)=>`<button class="btn" onclick="B[${i}]()">${b[0]}</button>`).join("")}</div>`}
+function home(){game=0;hero=0;hud.innerHTML="";ov.style.display="flex";ov.innerHTML=`<div class="panel"><h1>Veil of the Hollow Moon</h1><div class="sub">FOUR REALMS · ONE CURSE · CHOOSE YOUR HERO</div><div class="cards">${Object.keys(CH).map(k=>`<div class="card${k==choice?" selected":""}" onclick="pick(this,'${k}')"><div>${portrait(k)}</div><h2>${CH[k].t}</h2><p>${CH[k].b}</p></div>`).join("")}</div><button class="btn" onclick="begin()">Begin the journey</button></div>`}
+function pick(el,k){choice=k;document.querySelectorAll(".card").forEach(x=>x.classList.remove("selected"));el.classList.add("selected")}
+function begin(){score=0;intro(0)}
+function intro(i){cut(`WORLD ${RN[i]} · ${WD[i].n.toUpperCase()}`,WD[i].i.replace("NAME",CH[choice].name),[[i?"Step through":"Enter the realm",()=>enter(i)]])}
+function enter(i){ov.style.display="none";sc0=score;load(i);game=1;say(i<3?"Find the Moon Shard, then reach the gate.":"Defeat the Hollow King.")}
+function finale(){game=0;cut("THE HOLLOW KING FALLS","The crown rolls across the stone and the Moon holds its breath. The king kneels, himself again for one heartbeat, and the three shards rise from your pack, humming.<br><br>Princess Lyra's words return: <i>choose with care.</i>",[["Shatter the Moon",()=>ending(0)],["Claim the crown",()=>ending(1)]])}
+function ending(b){cut(b?"ENDING · THE HOLLOW CROWN":"ENDING · THE DAWN",b?`You lift the crown and the Moon bows to you. The bells ring again, but they ring for a new ruler, and the Kingdoms of Dusk never see another sunrise.<br><br>Renown: ${score}`:`The shards break in your hands and the Hollow Moon cracks like glass. Dawn spills across the realm. The king weeps, the bells ring, and the Kingdoms of Dusk awaken.<br><br>Renown: ${score}`,[["Return to the title",home]])}
+
+function load(i){w=i;const D=WD[i],d=CH[choice],r=rng(i*91+7),L=D.len;let x=0,k=0;const fp=[],gr=[];
+plats=[];en=[];loot=[];npcs=[];parts=[];fin=0;dialog=0;dlg.style.display="none";shards=i;score=sc0;
+hero={x:150,y:500,w:34,h:62,vx:0,vy:0,face:1,hp:d.hp,max:d.hp,ground:0,walk:0,atk:0,inv:0,dash:0,sx:150,sy:500};
+while(x<L){let l=k?Math.min(L-x,520+(r()*380|0)):900;if(L-x-l<350)l=L-x;plats.push([x,650,l]);gr.push(x);
+if(k&&!(i==3&&x+l>=L)){const n=1+(r()*2|0)+(i>1?1:0),hp=2+i+(k%2);for(let j=0;j<n;j++)en.push({x:x+60+(j+.5)*(l-120)/n,y:585,r:25,hp,max:hp,kind:(k+j)%3,hit:0,dead:0,vx:0,a:x+30,b:x+l-30})}
+if(l>400)fp.push([x+(l*.3|0),540-(r()*60|0),190]);
+x+=l+(x+l<L?(110+r()*50|0):0);k++}
+fp.forEach(p=>plats.push(p));
+if(i<3){const sx=L*.6|0;plats.push([sx-250,540,200],[sx,430,230]);loot.push({x:sx+115,y:390,type:"shard",on:1});gate={x:L-130}}else{gate=null;en.push({x:L-450,y:570,r:44,hp:24,max:24,kind:3,hit:0,dead:0,vx:0,a:L-1000,b:L-70})}
+loot.push({x:gr[2]+220,y:630,type:"chest",on:1});
+if(i>0){const f=fp[Math.min(3,fp.length-1)];loot.push({x:f[0]+95,y:f[1]-45,type:"heart",on:1})}
+D.N.forEach(n=>npcs.push({x:gr[Math.min(n[0],gr.length-1)]+(n[0]?160:320),y:650,name:n[1],text:n[2]}));
+cam=0}
+
+function say(s){msg.textContent=s;msg.style.opacity=1;clearTimeout(window.m);window.m=setTimeout(()=>msg.style.opacity=0,2800)}
+function burst(x,y,n,col){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*250,vy:(Math.random()-.6)*240,l:.5+Math.random(),col,r:2+Math.random()*3})}
+function hitEnemy(e,dm){e.hp-=dm;e.hit=.15;e.vx=hero.face*260;burst(e.x,e.y-30,12,"#e6c78b");if(e.hp<=0){e.hp=0;e.dead=1;score+=e.kind==3?1000:50;burst(e.x,e.y-30,30,"#d68cff");if(e.kind==3){fin=1;say("THE HOLLOW KING FALLS");setTimeout(finale,1600)}}}
+function attack(){if(hero.atk||dialog)return;const d=CH[choice];hero.atk=d.kind==2?.5:.28;const f=e=>!e.dead&&(e.x-hero.x)*hero.face>-30;
+if(d.kind==0)en.forEach(e=>f(e)&&Math.abs(e.x-hero.x)<115&&Math.abs(e.y-hero.y)<90&&hitEnemy(e,d.dmg));
+if(d.kind==1)parts.push({magic:1,x:hero.x+hero.face*35,y:hero.y-5,vx:hero.face*600,vy:0,l:1.2,col:"#bd8cff",r:11,dmg:d.dmg});
+if(d.kind==2){hero.vx=hero.face*700;hero.dash=.22;en.forEach(e=>f(e)&&Math.abs(e.x-hero.x)<150&&hitEnemy(e,d.dmg+1))}
+burst(hero.x+hero.face*40,hero.y-5,8,d.kind==1?"#bd8cff":"#ead08d")}
+function act(){if(dialog){dlg.style.display="none";dialog=0;return}
+const n=npcs.find(n=>Math.abs(n.x-hero.x)<90);if(n){dn.textContent=n.name;dt.textContent=n.text;dlg.style.display="block";dialog=1;return}
+if(gate&&Math.abs(gate.x-hero.x)<110){if(shards>w){game=0;intro(w+1)}else say("The gate is sealed. Find this realm's Moon Shard.")}}
+function hurt(n){if(hero.inv>0)return;hero.hp-=n;hero.inv=1;hero.vy=-180;hero.vx=-hero.face*280;burst(hero.x,hero.y,10,"#c95c73");if(hero.hp<=0){load(w);say("You fell beneath the Hollow Moon. The realm begins again.")}}
+
+function update(dt){if(!game||fin)return;t+=dt;if(dialog)return;const d=CH[choice],L=K.a||K.arrowleft,R=K.d||K.arrowright,len=WD[w].len;
+if(hero.dash>0)hero.dash-=dt;else if(L){hero.vx=-d.spd;hero.face=-1}else if(R){hero.vx=d.spd;hero.face=1}else hero.vx*=.78;
+if(Math.abs(hero.vx)>25&&hero.ground)hero.walk+=dt*10;
+if((K.w||K[" "]||K.arrowup)&&hero.ground){hero.vy=-d.jump;hero.ground=0}
+if(K.j||K.k){attack();K.j=K.k=0}if(K.e||K.enter){act();K.e=K.enter=0}if(K.r){load(w);say("The realm begins again.");K.r=0}
+hero.atk=Math.max(0,hero.atk-dt);hero.inv=Math.max(0,hero.inv-dt);hero.vy+=1250*dt;hero.x+=hero.vx*dt;hero.y+=hero.vy*dt;hero.ground=0;
+for(const p of plats)if(hero.x+hero.w/2>p[0]&&hero.x-hero.w/2<p[0]+p[2]&&hero.y+hero.h/2>=p[1]&&hero.y+hero.h/2<p[1]+35&&hero.vy>=0){hero.y=p[1]-hero.h/2;hero.vy=0;hero.ground=1;hero.sx=hero.x;hero.sy=hero.y}
+if(hero.y>760){hero.x=hero.sx;hero.y=hero.sy-20;hero.vy=0;hero.vx=0;hurt(1)}
+hero.x=Math.max(20,Math.min(len-20,hero.x));
+for(const e of en){if(e.dead)continue;e.hit=Math.max(0,e.hit-dt);e.x+=e.vx*dt;e.vx*=.8;const dx=hero.x-e.x;if(Math.abs(dx)<(e.kind==3?600:260))e.x+=Math.sign(dx)*(e.kind==3?60:45+w*8)*dt;e.x=Math.max(e.a,Math.min(e.b,e.x));if(Math.abs(dx)<60&&Math.abs(hero.y-e.y)<85&&hero.inv<=0)hurt(e.kind==3?2:1)}
+for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.magic?0:260*dt;p.l-=dt;if(p.magic)for(const e of en)if(!e.dead&&Math.abs(p.x-e.x)<45&&Math.abs(p.y-e.y)<60){hitEnemy(e,p.dmg);p.l=0}}
+parts=parts.filter(p=>p.l>0);
+for(const q of loot)if(q.on&&Math.abs(q.x-hero.x)<65&&Math.abs(q.y-hero.y)<90){q.on=0;if(q.type=="shard"){shards++;score+=250;burst(q.x,q.y,30,"#d59cff");say(`Moon Shard ${shards}/3 — the gate stirs`)}else if(q.type=="chest"){hero.hp=hero.max;say("The ancient chest restores your strength.")}else{hero.max++;hero.hp=hero.max;say("Heart Crystal: maximum health increased.")}}
+cam+=(hero.x-W*.38-cam)*Math.min(1,dt*5);cam=Math.max(0,Math.min(len-W,cam))}
+
+function sky(D){const s=D?D.s:WD[0].s,g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,s[0]);g.addColorStop(.45,s[1]);g.addColorStop(.8,s[2]);g.addColorStop(1,"#100e18");X.fillStyle=g;X.fillRect(0,0,W,H);
+const mx=W*.78,r=D&&D.d==3?78:58;X.fillStyle=D?D.m:"#d9d4c5";X.shadowColor=D?D.m:"#d9d4c5";X.shadowBlur=50;X.beginPath();X.arc(mx,115,r,0,7);X.fill();X.shadowBlur=0;X.fillStyle="#0006";X.beginPath();X.arc(mx+r*.3,105,r*.85,0,7);X.fill();
+for(let i=0;i<110;i++){X.globalAlpha=.25+(i*7%7)/10;X.fillStyle=i%9?"#d9d0e2":"#f0d7a0";X.fillRect(i*173%W,i*71%Math.max(200,H*.55),i%9?1:2,i%9?1:2)}X.globalAlpha=1}
+function hill(f,col,b,a,ph){X.fillStyle=col;X.beginPath();X.moveTo(cam-10,760);for(let x=cam-100;x<cam+W+200;x+=60){const u=x-cam*(1-f);X.lineTo(x,b+Math.sin(u*.003+ph)*a+Math.sin(u*.011)*a*.35)}X.lineTo(cam+W+200,760);X.fill()}
+function tree(x,y,s){X.save();X.translate(x,y);X.scale(s,s);X.fillStyle="#17141d";X.fillRect(-13,0,26,160);X.strokeStyle="#332330";X.lineWidth=7;X.beginPath();X.moveTo(0,80);X.lineTo(-38,35);X.moveTo(2,58);X.lineTo(42,14);X.stroke();for(let i=0;i<6;i++){X.fillStyle=i%2?"#1c292b":"#20252d";X.beginPath();X.ellipse(i%2?30:-30,-i*25,52,70,.18,0,7);X.fill()}X.restore()}
+function house(x,y){X.fillStyle="#493641";X.fillRect(x,y,90,75);X.fillStyle="#302331";X.beginPath();X.moveTo(x-12,y);X.lineTo(x+45,y-58);X.lineTo(x+102,y);X.fill();X.fillStyle="#e9bb70";X.shadowColor="#d9a85b";X.shadowBlur=13;X.fillRect(x+12,y+20,17,19);X.fillRect(x+61,y+20,17,19);X.shadowBlur=0;X.fillStyle="#15121a";X.fillRect(x+37,y+38,18,37)}
+function castle(x,y,s){X.save();X.translate(x,y);X.scale(s,s);X.fillStyle="#2a1f2e";X.fillRect(0,80,360,140);for(let i=0;i<4;i++){X.fillRect(i*100-10,20,65,200);X.beginPath();X.moveTo(i*100-15,20);X.lineTo(i*100+22,-25);X.lineTo(i*100+60,20);X.fill()}X.fillStyle="#d6ae68";for(let i=0;i<9;i++)X.fillRect(25+i*38,105,14,22);X.restore()}
+function drawWorld(D){hill(.25,D.h,440,50,0);hill(.5,D.s[1]+"cc",500,40,2);
+const x0=Math.floor((cam-300)/260)*260;
+if(D.d<2)for(let x=x0;x<cam+W+400;x+=D.d?170:260)tree(x,D.d?470:500,D.d?.95:.7);
+if(D.d==0)[100,2300].forEach(v=>{for(let i=0;i<4;i++)house(v+i*125,500)});
+if(D.d==2)for(let x=x0;x<cam+W+400;x+=260){const h=(x/260|0)*37%5;X.fillStyle="#262b3d";X.fillRect(x,470+h*10,40,180);X.beginPath();X.moveTo(x-6,470+h*10);X.lineTo(x+46,452+h*18);X.lineTo(x+46,480+h*10);X.fill()}
+if(D.d==3){castle(D.len-950,380,1.5);for(let x=x0;x<cam+W+400;x+=520){X.fillStyle="#241829";X.fillRect(x,360,46,290);X.fillStyle="#e9a46a";X.shadowColor="#e9a46a";X.shadowBlur=16;X.fillRect(x+16,400,14,22);X.shadowBlur=0}}
+for(const p of plats){X.fillStyle="#0005";X.fillRect(p[0]+4,p[1]+8,p[2],p[1]>600?500:100);X.fillStyle="#292632";X.fillRect(p[0],p[1],p[2],p[1]>600?500:100);X.fillStyle=D.g;X.fillRect(p[0],p[1],p[2],7);X.fillStyle="#ffffff22";X.fillRect(p[0],p[1],p[2],2)}}
+function item(q){const y=q.y+Math.sin(t*3+q.x*.02)*5;if(q.type=="shard"){const g=X.createRadialGradient(q.x,y,2,q.x,y,42);g.addColorStop(0,"rgba(205,150,255,.45)");g.addColorStop(1,"rgba(205,150,255,0)");X.fillStyle=g;X.fillRect(q.x-44,y-44,88,88);X.save();X.translate(q.x,y);X.rotate(Math.sin(t*1.5)*.12);X.fillStyle="#d39cff";X.strokeStyle="#f3d9ff";X.lineWidth=2;X.beginPath();X.moveTo(0,-27);X.lineTo(15,0);X.lineTo(0,27);X.lineTo(-15,0);X.closePath();X.fill();X.stroke();X.restore()}else if(q.type=="heart"){X.fillStyle="#dc7188";X.font="36px serif";X.fillText("♥",q.x-17,y+12)}else{X.fillStyle="#70482d";X.fillRect(q.x-28,q.y-20,56,34);X.fillStyle="#d1a552";X.fillRect(q.x-4,q.y-3,8,8)}}
+function npc(n){X.fillStyle="#39303a";X.fillRect(n.x-15,n.y-55,30,55);X.fillStyle="#c5a27a";X.beginPath();X.arc(n.x,n.y-68,17,0,7);X.fill();X.fillStyle="#2a2028";X.beginPath();X.arc(n.x,n.y-72,18,Math.PI,0);X.fill();if(Math.abs(n.x-hero.x)<90){X.fillStyle="#eed59d";X.font="13px Georgia";X.fillText("E",n.x-4,n.y-100)}}
+function gateD(g){const on=shards>w;X.save();X.translate(g.x,650);X.fillStyle=on?"rgba(190,130,255,.35)":"rgba(120,120,140,.2)";X.beginPath();X.ellipse(0,-90,58,100,0,0,7);X.fill();X.strokeStyle=on?"#e8c986":"#6b6475";X.lineWidth=10;X.beginPath();X.moveTo(-60,0);X.lineTo(-60,-110);X.arc(0,-110,60,Math.PI,0);X.lineTo(60,0);X.stroke();if(Math.abs(g.x-hero.x)<110){X.fillStyle="#eed59d";X.font="13px Georgia";X.fillText("E",-4,-200)}X.restore()}
+function enemy(e){X.save();X.translate(e.x,e.y);X.shadowColor=e.kind==3?"#c16dff":"#d55e83";X.shadowBlur=e.kind==3?24:8;X.fillStyle=e.hit>0?"#fff0d0":["#523d56","#35464b","#6c4e73","#261d2e"][e.kind];X.beginPath();X.ellipse(0,-35,e.r*.86,e.r*1.05,0,0,7);X.fill();X.shadowBlur=0;X.fillStyle="#efcf83";X.beginPath();X.ellipse(-10,-40,4,6,0,0,7);X.ellipse(10,-40,4,6,0,0,7);X.fill();X.strokeStyle="#b79cbd";X.lineWidth=3;X.beginPath();X.moveTo(-e.r*.55,-e.r*.75-35);X.lineTo(-e.r*.95,-e.r*1.25-35);X.moveTo(e.r*.55,-e.r*.75-35);X.lineTo(e.r*.95,-e.r*1.25-35);X.stroke();X.restore();
+const bw=e.kind==3?110:42,by=e.y-(e.kind==3?112:92);X.fillStyle="#160f1a";X.fillRect(e.x-bw/2,by,bw,6);X.fillStyle=e.kind==3?"#b68aff":"#b05d72";X.fillRect(e.x-bw/2,by,bw*e.hp/e.max,6);if(e.kind==3){X.fillStyle="#e9d4ff";X.font="12px Georgia";X.textAlign="center";X.fillText("THE HOLLOW KING",e.x,by-10);X.textAlign="left"}}
+function player(){const d=CH[choice],leg=hero.ground&&Math.abs(hero.vx)>20?Math.sin(hero.walk)*7:0;X.save();X.translate(hero.x,hero.y);X.scale(hero.face,1);if(hero.inv>0&&Math.floor(t*12)%2)X.globalAlpha=.45;X.strokeStyle="#1c1820";X.lineWidth=10;X.beginPath();X.moveTo(-7,22);X.lineTo(-9+leg,48);X.moveTo(7,22);X.lineTo(9-leg,48);X.stroke();X.fillStyle="#17131a";X.fillRect(-17+leg,45,18,9);X.fillRect(-1-leg,45,18,9);
+X.fillStyle=["#4d3a38","#41305b","#5c4a43"][d.kind];X.fillRect(-22,-20,44,50);X.fillStyle=d.col;X.beginPath();X.arc(0,-43,18,0,7);X.fill();X.fillStyle=["#8a8f9c","#41305b","#2a2028"][d.kind];X.beginPath();X.arc(0,-50,20,Math.PI,0);X.fill();if(d.kind==1){X.beginPath();X.moveTo(-18,-50);X.lineTo(0,-92);X.lineTo(18,-50);X.fill()}X.fillStyle="#eee";X.fillRect(-9,-45,3,3);X.fillRect(6,-45,3,3);
+X.strokeStyle="#bca27d";X.lineWidth=9;X.beginPath();X.moveTo(15,-10);X.lineTo(28,9);X.stroke();
+if(d.kind==0){X.strokeStyle="#eee";X.lineWidth=5;X.beginPath();X.moveTo(25,7);X.lineTo(66,-25);X.stroke()}
+if(d.kind==1){X.fillStyle="#c28cff";X.beginPath();X.arc(34,5,10,0,7);X.fill()}
+if(d.kind==2){X.strokeStyle="#b69a78";X.lineWidth=6;X.beginPath();X.moveTo(25,7);X.lineTo(65,-12);X.stroke()}
+if(hero.atk&&d.kind==0){X.strokeStyle="#f3dba4";X.lineWidth=3;X.beginPath();X.arc(30,0,50,-.9,.8);X.stroke()}X.restore()}
+function frame(){const D=hero?WD[w]:null;sky(D);if(!hero)return;X.save();X.translate(0,H-740);X.translate(-cam,0);drawWorld(D);loot.forEach(q=>q.on&&item(q));npcs.forEach(npc);if(gate)gateD(gate);en.forEach(e=>!e.dead&&enemy(e));player();for(const p of parts){X.globalAlpha=Math.max(0,Math.min(1,p.l));X.fillStyle=p.col;X.beginPath();X.arc(p.x,p.y,p.r,0,7);X.fill()}X.globalAlpha=1;X.restore();
+hud.innerHTML=`<b style="letter-spacing:.1em;color:#f3dba4">${CH[choice].name}</b> <span style="color:#a99eb2;font-size:12px">· ${WD[w].n}</span><br><span style="color:#d58b9d">${"♥".repeat(hero.hp)}${"♡".repeat(Math.max(0,hero.max-hero.hp))}</span><br><span style="color:#cbb9df">✦ Moon Shards ${shards}/3</span> &nbsp; <span style="color:#d7c4a0">Renown ${score}</span><br><span style="font-size:11px;color:#b6a9c0">${w==3?"Defeat the Hollow King":shards>w?"Reach the gate →":"Find the Moon Shard"}</span>`}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;try{update(dt);frame()}catch(e){X.fillStyle="#210d12";X.fillRect(0,0,W,H);X.fillStyle="#ffd6d6";X.font="16px monospace";X.fillText("GAME ERROR: "+e.message,20,30)}requestAnimationFrame(loop)}
+home();requestAnimationFrame(loop);
+</script></body></html>
