@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veil of the Hollow Moon</title>
+<style>
+:root{--g:#e8c986;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#08070d;color:#f4efe7;font-family:Georgia,"Times New Roman",serif}canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 36%,#30233f,#171321 45%,#07070d);z-index:5;text-align:center;overflow:auto;padding:24px}
+#ov:before{content:"";position:absolute;inset:16px;border:1px solid #e8c98633;pointer-events:none}
+.panel{width:min(1000px,94vw);padding:18px 0;position:relative}
+h1{font-size:clamp(30px,5.4vw,64px);line-height:1.05;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 16px;text-shadow:0 0 26px #9c73c1}
+.sub{color:var(--g);letter-spacing:.22em;font-size:clamp(10px,1.4vw,13px)}
+.cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:28px 0}
+.card{width:min(250px,85vw);padding:16px;border:1px solid #55475e;background:linear-gradient(155deg,#261e30,#0d0c15);cursor:pointer;transition:.2s}
+.card:hover,.card.selected{border-color:var(--g);transform:translateY(-4px);box-shadow:0 12px 30px #0008}
+.card h2{color:var(--g);font-weight:400;font-size:18px;letter-spacing:.14em;margin:8px 0}.card p{font-size:14px;line-height:1.5;color:#c4bdcc;margin:0 0 10px}.card small{font-size:10px;letter-spacing:.14em;color:#988ca8}
+.btn{margin:6px;padding:13px 28px;background:linear-gradient(180deg,#3a2b43,#1a1522);color:var(--g);border:1px solid #b99a67;font:inherit;font-size:14px;letter-spacing:.14em;cursor:pointer}.btn:hover{background:#55405d}
+.story{max-width:720px;margin:26px auto 30px;font-size:clamp(17px,2vw,21px);line-height:1.8;color:#e0d8e5}
+#hud{position:fixed;top:14px;left:14px;padding:12px 16px;line-height:1.6;z-index:2;background:linear-gradient(110deg,#0c0a12e6,#0c0a1260);border-left:2px solid #a9824f;font-size:14px}
+#help{position:fixed;right:14px;bottom:12px;text-align:right;font-size:11px;line-height:1.8;color:#d4cbdc;z-index:2;padding:8px 12px;background:#0a09108c}
+#msg{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#0f0c16f0;border:1px solid #a88b5c;padding:11px 20px;max-width:90vw;text-align:center;z-index:3;opacity:0;color:#f4dfad;font-size:14px;transition:opacity .18s;pointer-events:none}
+#dlg{position:fixed;display:none;left:50%;bottom:5%;transform:translateX(-50%);width:min(740px,88vw);padding:20px 24px;background:#0d0b14f5;border:1px solid #b99a67;z-index:4}
+.dn{color:var(--g);font-size:20px;letter-spacing:.08em}.dt{margin-top:8px;font-size:16px;line-height:1.6}.dh{margin-top:12px;color:#a99eb2;font-size:11px;letter-spacing:.16em}
+@media(max-width:650px){.card{width:44%}.card p{font-size:12px}#hud{font-size:11px;padding:8px 10px}#help{font-size:9px}}
+
+/* difficulty selection */
+.difficulty-title{margin:20px 0 10px;color:#e8c986;letter-spacing:.18em;font-size:12px}
+.difficulty-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px auto 22px;max-width:920px}
+.diff-card{min-width:0;padding:13px 11px;border:1px solid #55475e;background:linear-gradient(155deg,#211a2a,#0d0c15);cursor:pointer;text-align:left;transition:.18s}
+.diff-card:hover,.diff-card.selected{border-color:#e8c986;transform:translateY(-2px);box-shadow:0 8px 22px #0008}
+.diff-card strong{display:block;color:#e8c986;font-size:15px;letter-spacing:.08em;margin-bottom:6px}
+.diff-card span{display:block;color:#c4bdcc;font-size:12px;line-height:1.45}
+.diff-card.hardcore strong{color:#e89aab}
+.mode-note{color:#b7aabd;font-size:12px;line-height:1.5;max-width:780px;margin:0 auto 10px}
+@media(max-width:760px){.difficulty-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:540px}.panel{padding:12px 0}}
+#pauseBtn{display:none;position:fixed;right:14px;top:14px;z-index:3;width:42px;height:42px;border:1px solid #b99a67;background:linear-gradient(180deg,#34263eeb,#100d18eb);color:#e8c986;font:22px Georgia,serif;cursor:pointer;box-shadow:0 4px 18px #0008}
+#pauseBtn:hover{background:#55405d}
+.pause-wrap{width:min(520px,92vw);margin:auto;padding:30px 24px;border:1px solid #a88b5c;background:linear-gradient(155deg,#211a2bfa,#090810fa);box-shadow:0 18px 70px #000c;position:relative}
+.pause-kicker{color:#cbb18a;font-size:11px;letter-spacing:.25em;margin-bottom:8px}
+.pause-title{font-size:clamp(28px,5vw,42px);letter-spacing:.14em;color:#f3e5c5;text-shadow:0 0 24px #9c73c1;margin:4px 0 8px}
+.pause-meta{color:#b8aabd;font-size:12px;letter-spacing:.1em;margin:0 auto 20px;line-height:1.6}
+.pause-actions{display:grid;grid-template-columns:1fr;gap:9px;max-width:330px;margin:18px auto 0}
+.pause-actions .btn{width:100%;margin:0;padding:12px 16px}
+.pause-note{max-width:390px;margin:16px auto 0;color:#ad9fb5;font-size:12px;line-height:1.6}
+.pause-danger{color:#e89aab}
+.pause-rule{height:1px;background:linear-gradient(90deg,transparent,#a88b5c88,transparent);margin:18px 0}
+.pause-controls{max-width:400px;margin:16px auto;color:#d4cbdc;font-size:13px;line-height:1.9;text-align:left}
+.pause-controls b{color:#e8c986;font-weight:400;display:inline-block;min-width:150px}
+.pause-actions .btn:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(.5)}
+
+/* Campaign journal and story presentation */
+#storyJournalBtn{display:none;position:fixed;right:66px;top:14px;z-index:3;padding:10px 13px;border:1px solid #b99a67;background:linear-gradient(180deg,#34263eeb,#100d18eb);color:#e8c986;font:12px Georgia,serif;letter-spacing:.12em;cursor:pointer;box-shadow:0 4px 18px #0008}
+#storyJournalBtn:hover{background:#55405d}
+.story-wrap{width:min(760px,94vw);max-height:88vh;overflow:auto;margin:auto;padding:26px 26px 22px;border:1px solid #a88b5c;background:linear-gradient(155deg,#211a2bfa,#090810fa);box-shadow:0 18px 70px #000c;text-align:left}
+.story-wrap h2{margin:0 0 6px;color:#e8c986;font-weight:400;letter-spacing:.13em;font-size:24px}
+.story-wrap .kicker{color:#bba4d2;font-size:10px;letter-spacing:.2em;margin-bottom:9px}
+.story-wrap .journal-section{border-top:1px solid #75604b66;padding-top:13px;margin-top:14px}
+.story-wrap .journal-line{padding:8px 0;border-bottom:1px solid #ffffff12;color:#ded6e4;line-height:1.55;font-size:14px}
+.story-wrap .journal-line b{color:#e8c986;font-weight:400;letter-spacing:.04em}
+.story-wrap .muted{color:#aa9fb3;font-size:12px}
+.story-wrap .story-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.story-copy{font-size:clamp(16px,2vw,20px);line-height:1.8;color:#e5dce8;max-width:760px;margin:20px auto}
+@media(max-width:650px){#storyJournalBtn{right:62px;top:14px;padding:11px 8px;font-size:10px}.story-wrap{padding:20px 16px}.story-wrap h2{font-size:20px}}
+
+</style></head><body>
+<canvas id="c"></canvas><div id="hud"></div><button id="pauseBtn" type="button" aria-label="Pause game" onclick="togglePause()">Ⅱ</button>
+<div id="help">A/D or arrows: move · W/Space: jump<br>Left click: attack · Right-click hold/release: charge<br>Mouse: aim ranged weapons · E: talk / gate · Q: leave chat · R: restart</div>
+<div id="msg"></div><div id="dlg"><div class="dn" id="dn"></div><div class="dt" id="dt"></div><div class="dh">Press Q to leave the conversation</div></div>
+<div id="ov"></div>
+<script>
+"use strict";
+const C=document.getElementById("c"),X=C.getContext("2d");let W,H;
+const sz=()=>{W=C.width=innerWidth;H=C.height=innerHeight};addEventListener("resize",sz);sz();
+const K={};addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(!e.repeat)K[k]=1;if([" ","arrowleft","arrowright","arrowup"].includes(k))e.preventDefault()});addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+const CH={
+knight:{t:"THE KNIGHT",name:"Sir Aldren",spd:270,jump:530,hp:8,dmg:3,kind:0,col:"#a98f72",b:"Balanced sword fighter with strong melee attacks."},
+wizard:{t:"THE WIZARD",name:"Mira the Veiled",spd:220,jump:500,hp:5,dmg:2,kind:1,col:"#8199c8",b:"Fragile spellcaster with powerful ranged magic."},
+horseman:{t:"THE HORSEMAN",name:"The Grey Rider",spd:350,jump:500,hp:7,dmg:2,kind:2,col:"#9a795e",b:"Fast warrior who charges through enemies."}};
+const WD=[
+{n:"Whispering Vale",len:4200,s:["#090d20","#25243c","#49334a"],m:"#d9d4c5",g:"#655347",h:"#121322",d:0,
+i:"The bells of the old kingdom have stopped.<br><br>The Hollow Moon has returned, waking ancient creatures and corrupting the king of Castle Dusk. You are <b>NAME</b>. Three Moon Shards are held by the ancient guardians who serve the Hollow Moon. Begin in Whispering Vale: find the first shard, then pass the Vale Gate.",
+N:[[0,"Elder Rowan","Welcome, traveler. Greyfang guards the first Moon Shard. Defeat the hound, claim the shard, and the Vale Gate will open."],[2,"Mara the Smith","The creatures grow bolder every night. Strike first, strike true."]]},
+{n:"Moonbrook Woods",len:5200,s:["#06140f","#12302b","#2a3a4a"],m:"#cfe0c8",g:"#3f5a45",h:"#0b1a16",d:1,
+i:"Beyond the gate the road dissolves into Moonbrook Woods, where the trees lean toward the Moon like pilgrims. Mother Shrike guards the second shard in the heart of the canopy.",
+N:[[0,"Sister Elian","The woods remember the king as he was: gentle, and kind. The Moon took that from him."],[3,"Keeper Tomas","Climb the high branches. The shard sings to those who reach it."]]},
+{n:"Greywatch Ruins",len:6000,s:["#0c1222","#2a3550","#5a5f78"],m:"#c4d4ee",g:"#6d7488",h:"#171b2c",d:2,
+i:"Greywatch Ruins: the outpost where the king's guard made their last stand. Frost clings to the broken pillars, and something watches from the dark.",
+N:[[0,"Captain Vey","We swore to protect him. The Bellwarden guards the final shard in these ruins; defeat it to open the road to Castle Dusk."],[3,"Princess Lyra","My father is still in there. When the Moon breaks he may be freed... or he may fall with it. Choose with care."]]},
+{n:"Castle Dusk",len:5600,s:["#1a0a1c","#3b1736","#6b2a40"],m:"#e0a3a3",g:"#5a3a4a",h:"#1a0c20",d:3,
+i:"Castle Dusk rises ahead, its towers wreathed in violet fire. Three shards burn in your pack and the Moon hangs low and enormous. The Hollow King waits at the end of the hall.",
+N:[[0,"Dying Guard","Turn back... no. Go. End it, for all our sake."]]}];
+const RN=["I","II","III","IV"];
+let choice="knight",game=0,t=0,last=performance.now(),hero=0,cam=0,en=[],npcs=[],loot=[],parts=[],plats=[],gate=null,dialog=0,shards=0,score=0,sc0=0,w=0,fin=0,B=[];
+const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+
+const portrait=k=>{const c=CH[k].col;return `<svg viewBox="0 0 150 145" width="120" height="116"><path d="M43 140Q48 75 75 72Q102 75 107 140" fill="#302633"/><circle cx="75" cy="55" r="25" fill="${c}"/><path d="${k=="wizard"?"M42 48L75 -8L108 48Z":k=="knight"?"M48 53Q50 20 75 18Q100 20 102 53L98 45Q76 38 52 45Z":"M46 60Q48 22 75 20Q102 22 104 60L96 50Q76 36 54 50Z"}" fill="${k=="wizard"?"#41305b":k=="knight"?"#8a8f9c":"#2a2028"}"/><circle cx="66" cy="55" r="3" fill="#fff"/><circle cx="84" cy="55" r="3" fill="#fff"/></svg>`};
+function cut(sub,html,btns){ov.style.display="flex";B=btns.map(b=>b[1]);ov.innerHTML=`<div class="panel"><div class="sub">${sub}</div><div class="story">${html}</div>${btns.map((b,i)=>`<button class="btn" onclick="B[${i}]()">${b[0]}</button>`).join("")}</div>`}
+function home(){game=0;hero=0;hud.innerHTML="";ov.style.display="flex";ov.innerHTML=`<div class="panel"><h1>Veil of the Hollow Moon</h1><div class="sub">FOUR REALMS · ONE CURSE · CHOOSE YOUR HERO</div><div class="cards">${Object.keys(CH).map(k=>`<div class="card${k==choice?" selected":""}" onclick="pick(this,'${k}')"><div>${portrait(k)}</div><h2>${CH[k].t}</h2><p>${CH[k].b}</p></div>`).join("")}</div><button class="btn" onclick="begin()">Begin the journey</button></div>`}
+function pick(el,k){choice=k;document.querySelectorAll(".card").forEach(x=>x.classList.remove("selected"));el.classList.add("selected")}
+function begin(){score=0;intro(0)}
+function intro(i){cut(`WORLD ${RN[i]} · ${WD[i].n.toUpperCase()}`,WD[i].i.replace("NAME",CH[choice].name),[[i?"Step through":"Enter the realm",()=>enter(i)]])}
+function enter(i){ov.style.display="none";sc0=score;load(i);game=1;say(i<3?"Defeat the realm guardian and claim its Moon Shard.":"Defeat the Hollow King.")}
+function finale(){game=0;cut("THE HOLLOW KING FALLS","The crown rolls across the stone and the Moon holds its breath. The king kneels, himself again for one heartbeat, and the three shards rise from your pack, humming.<br><br>Princess Lyra's words return: <i>choose with care.</i>",[["Shatter the Moon",()=>ending(0)],["Claim the crown",()=>ending(1)]])}
+function ending(b){cut(b?"ENDING · THE HOLLOW CROWN":"ENDING · THE DAWN",b?`You lift the crown and the Moon bows to you. The bells ring again, but they ring for a new ruler, and the Kingdoms of Dusk never see another sunrise.<br><br>Renown: ${score}`:`The shards break in your hands and the Hollow Moon cracks like glass. Dawn spills across the realm. The king weeps, the bells ring, and the Kingdoms of Dusk awaken.<br><br>Renown: ${score}`,[["Return to the title",home]])}
+
+function load(i){w=i;const D=WD[i],d=CH[choice],r=rng(i*91+7),L=D.len;let x=0,k=0;const fp=[],gr=[];
+plats=[];en=[];loot=[];npcs=[];parts=[];fin=0;dialog=0;dlg.style.display="none";shards=i;score=sc0;
+hero={x:150,y:500,w:34,h:62,vx:0,vy:0,face:1,hp:d.hp,max:d.hp,ground:0,walk:0,atk:0,inv:0,dash:0,sx:150,sy:500};
+while(x<L){let l=k?Math.min(L-x,520+(r()*380|0)):900;if(L-x-l<350)l=L-x;plats.push([x,650,l]);gr.push(x);
+if(k&&!(i==3&&x+l>=L)){const n=1+(r()*2|0)+(i>1?1:0),hp=2+i+(k%2);for(let j=0;j<n;j++)en.push({x:x+60+(j+.5)*(l-120)/n,y:585,r:25,hp,max:hp,kind:(k+j)%3,hit:0,dead:0,vx:0,a:x+30,b:x+l-30})}
+if(l>400)fp.push([x+(l*.3|0),540-(r()*60|0),190]);
+x+=l+(x+l<L?(110+r()*50|0):0);k++}
+fp.forEach(p=>plats.push(p));
+if(i<3){const sx=L*.6|0;plats.push([sx-250,540,200],[sx,430,230]);loot.push({x:sx+115,y:390,type:"shard",on:1});gate={x:L-130}}else{gate=null;en.push({x:L-450,y:570,r:44,hp:24,max:24,kind:3,hit:0,dead:0,vx:0,a:L-1000,b:L-70})}
+loot.push({x:gr[2]+220,y:630,type:"chest",on:1});
+if(i>0){const f=fp[Math.min(3,fp.length-1)];loot.push({x:f[0]+95,y:f[1]-45,type:"heart",on:1})}
+D.N.forEach(n=>npcs.push({x:gr[Math.min(n[0],gr.length-1)]+(n[0]?160:320),y:650,name:n[1],text:n[2]}));
+cam=0}
+
+function say(s){msg.textContent=s;msg.style.opacity=1;clearTimeout(window.m);window.m=setTimeout(()=>msg.style.opacity=0,2800)}
+function burst(x,y,n,col){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*250,vy:(Math.random()-.6)*240,l:.5+Math.random(),col,r:2+Math.random()*3})}
+function hitEnemy(e,dm){e.hp-=dm;e.hit=.15;e.vx=hero.face*260;burst(e.x,e.y-30,12,"#e6c78b");if(e.hp<=0){e.hp=0;e.dead=1;score+=e.kind==3?1000:50;burst(e.x,e.y-30,30,"#d68cff");if(e.kind==3){fin=1;say("THE HOLLOW KING FALLS");setTimeout(finale,1600)}}}
+// Player attacks are provided by the equipped inventory weapon system below.
+// No character has a built-in weapon or weapon attack.
+function attack(){if(hero.atk||dialog)return;}
+function act(){if(dialog){dlg.style.display="none";dialog=0;return}
+const n=npcs.find(n=>Math.abs(n.x-hero.x)<90);if(n){dn.textContent=n.name;dt.textContent=n.text;dlg.style.display="block";dialog=1;return}
+if(gate&&Math.abs(gate.x-hero.x)<110){if(shards>w){game=0;intro(w+1)}else say("The gate is sealed. Defeat this realm's guardian to claim its Moon Shard.")}}
+function hurt(n){if(hero.inv>0)return;hero.hp-=n;hero.inv=1;hero.vy=-180;hero.vx=-hero.face*280;burst(hero.x,hero.y,10,"#c95c73");if(hero.hp<=0){load(w);say("You fell beneath the Hollow Moon. The realm begins again.")}}
+
+function update(dt){if(!game||fin)return;t+=dt;if(dialog){if(K.q||K.e||K.enter){act();K.q=K.e=K.enter=0}return}const d=CH[choice],L=K.a||K.arrowleft,R=K.d||K.arrowright,len=WD[w].len;
+if(hero.dash>0)hero.dash-=dt;else if(L){hero.vx=-d.spd;hero.face=-1}else if(R){hero.vx=d.spd;hero.face=1}else hero.vx*=.78;
+if(Math.abs(hero.vx)>25&&hero.ground)hero.walk+=dt*10;
+if((K.w||K[" "]||K.arrowup)&&hero.ground){hero.vy=-d.jump;hero.ground=0}
+if(K.j||K.k){attack();K.j=K.k=0}if(K.e||K.enter){act();K.e=K.enter=0}if(K.r){load(w);say("The realm begins again.");K.r=0}
+hero.atk=Math.max(0,hero.atk-dt);hero.inv=Math.max(0,hero.inv-dt);hero.vy+=1250*dt;hero.x+=hero.vx*dt;hero.y+=hero.vy*dt;hero.ground=0;
+for(const p of plats)if(hero.x+hero.w/2>p[0]&&hero.x-hero.w/2<p[0]+p[2]&&hero.y+hero.h/2>=p[1]&&hero.y+hero.h/2<p[1]+35&&hero.vy>=0){hero.y=p[1]-hero.h/2;hero.vy=0;hero.ground=1;hero.sx=hero.x;hero.sy=hero.y}
+if(hero.y>760){hero.x=hero.sx;hero.y=hero.sy-20;hero.vy=0;hero.vx=0;hurt(1)}
+hero.x=Math.max(20,Math.min(len-20,hero.x));
+for(const e of en){if(e.dead)continue;if(e.ty){ai(e,dt);continue}e.hit=Math.max(0,e.hit-dt);e.x+=e.vx*dt;e.vx*=.8;const dx=hero.x-e.x;if(Math.abs(dx)<(e.kind==3?600:260))e.x+=Math.sign(dx)*(e.kind==3?60:45+w*8)*DIFFICULTIES[difficulty].enemyRate*dt;e.x=Math.max(e.a,Math.min(e.b,e.x));if(Math.abs(dx)<60&&Math.abs(hero.y-e.y)<85&&hero.inv<=0)hurt(e.kind==3?2:1)}
+for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.magic?0:260*dt;p.l-=dt;if(p.magic)for(const e of en)if(!e.dead&&Math.abs(p.x-e.x)<45&&Math.abs(p.y-e.y)<60){hitEnemy(e,p.dmg);p.l=0}}
+parts=parts.filter(p=>p.l>0);
+for(const q of loot)if(q.on&&Math.abs(q.x-hero.x)<65&&Math.abs(q.y-hero.y)<90){q.on=0;if(q.type=="shard"){shards++;score+=250;burst(q.x,q.y,30,"#d59cff");say(`Moon Shard ${shards}/3 — the gate stirs`)}else if(q.type=="chest"){hero.hp=hero.max;say("The ancient chest restores your strength.")}else{hero.max++;hero.hp=hero.max;say("Heart Crystal: maximum health increased.")}}
+cam+=(hero.x-W*.38-cam)*Math.min(1,dt*5);cam=Math.max(0,Math.min(len-W,cam))}
+
+function sky(D){const s=D?D.s:WD[0].s,g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,s[0]);g.addColorStop(.45,s[1]);g.addColorStop(.8,s[2]);g.addColorStop(1,"#100e18");X.fillStyle=g;X.fillRect(0,0,W,H);
+const mx=W*.78,r=D&&D.d==3?78:58;X.fillStyle=D?D.m:"#d9d4c5";X.shadowColor=D?D.m:"#d9d4c5";X.shadowBlur=50;X.beginPath();X.arc(mx,115,r,0,7);X.fill();X.shadowBlur=0;X.fillStyle="#0006";X.beginPath();X.arc(mx+r*.3,105,r*.85,0,7);X.fill();
+for(let i=0;i<110;i++){X.globalAlpha=.25+(i*7%7)/10;X.fillStyle=i%9?"#d9d0e2":"#f0d7a0";X.fillRect(i*173%W,i*71%Math.max(200,H*.55),i%9?1:2,i%9?1:2)}X.globalAlpha=1}
+function hill(f,col,b,a,ph){X.fillStyle=col;X.beginPath();X.moveTo(cam-10,760);for(let x=cam-100;x<cam+W+200;x+=60){const u=x-cam*(1-f);X.lineTo(x,b+Math.sin(u*.003+ph)*a+Math.sin(u*.011)*a*.35)}X.lineTo(cam+W+200,760);X.fill()}
+function tree(x,y,s){X.save();X.translate(x,y);X.scale(s,s);X.fillStyle="#17141d";X.fillRect(-13,0,26,160);X.strokeStyle="#332330";X.lineWidth=7;X.beginPath();X.moveTo(0,80);X.lineTo(-38,35);X.moveTo(2,58);X.lineTo(42,14);X.stroke();for(let i=0;i<6;i++){X.fillStyle=i%2?"#1c292b":"#20252d";X.beginPath();X.ellipse(i%2?30:-30,-i*25,52,70,.18,0,7);X.fill()}X.restore()}
+function house(x,y){X.fillStyle="#493641";X.fillRect(x,y,90,75);X.fillStyle="#302331";X.beginPath();X.moveTo(x-12,y);X.lineTo(x+45,y-58);X.lineTo(x+102,y);X.fill();X.fillStyle="#e9bb70";X.shadowColor="#d9a85b";X.shadowBlur=13;X.fillRect(x+12,y+20,17,19);X.fillRect(x+61,y+20,17,19);X.shadowBlur=0;X.fillStyle="#15121a";X.fillRect(x+37,y+38,18,37)}
+function castle(x,y,s){X.save();X.translate(x,y);X.scale(s,s);X.fillStyle="#2a1f2e";X.fillRect(0,80,360,140);for(let i=0;i<4;i++){X.fillRect(i*100-10,20,65,200);X.beginPath();X.moveTo(i*100-15,20);X.lineTo(i*100+22,-25);X.lineTo(i*100+60,20);X.fill()}X.fillStyle="#d6ae68";for(let i=0;i<9;i++)X.fillRect(25+i*38,105,14,22);X.restore()}
+function drawWorld(D){hill(.25,D.h,440,50,0);hill(.5,D.s[1]+"cc",500,40,2);
+const x0=Math.floor((cam-300)/260)*260;
+if(D.d<2)for(let x=x0;x<cam+W+400;x+=D.d?170:260)tree(x,D.d?470:500,D.d?.95:.7);
+if(D.d==0)[100,2300].forEach(v=>{for(let i=0;i<4;i++)house(v+i*125,500)});
+if(D.d==2)for(let x=x0;x<cam+W+400;x+=260){const h=(x/260|0)*37%5;X.fillStyle="#262b3d";X.fillRect(x,470+h*10,40,180);X.beginPath();X.moveTo(x-6,470+h*10);X.lineTo(x+46,452+h*18);X.lineTo(x+46,480+h*10);X.fill()}
+if(D.d==3){castle(D.len-950,380,1.5);for(let x=x0;x<cam+W+400;x+=520){X.fillStyle="#241829";X.fillRect(x,360,46,290);X.fillStyle="#e9a46a";X.shadowColor="#e9a46a";X.shadowBlur=16;X.fillRect(x+16,400,14,22);X.shadowBlur=0}}
+for(const p of plats){X.fillStyle="#0005";X.fillRect(p[0]+4,p[1]+8,p[2],p[1]>600?500:100);X.fillStyle="#292632";X.fillRect(p[0],p[1],p[2],p[1]>600?500:100);X.fillStyle=D.g;X.fillRect(p[0],p[1],p[2],7);X.fillStyle="#ffffff22";X.fillRect(p[0],p[1],p[2],2)}}
+function item(q){const y=q.y+Math.sin(t*3+q.x*.02)*5;if(q.type=="shard"){const g=X.createRadialGradient(q.x,y,2,q.x,y,42);g.addColorStop(0,"rgba(205,150,255,.45)");g.addColorStop(1,"rgba(205,150,255,0)");X.fillStyle=g;X.fillRect(q.x-44,y-44,88,88);X.save();X.translate(q.x,y);X.rotate(Math.sin(t*1.5)*.12);X.fillStyle="#d39cff";X.strokeStyle="#f3d9ff";X.lineWidth=2;X.beginPath();X.moveTo(0,-27);X.lineTo(15,0);X.lineTo(0,27);X.lineTo(-15,0);X.closePath();X.fill();X.stroke();X.restore()}else if(q.type=="heart"){X.fillStyle="#dc7188";X.font="36px serif";X.fillText("♥",q.x-17,y+12)}else{X.fillStyle="#70482d";X.fillRect(q.x-28,q.y-20,56,34);X.fillStyle="#d1a552";X.fillRect(q.x-4,q.y-3,8,8)}}
+function npc(n){X.fillStyle="#39303a";X.fillRect(n.x-15,n.y-55,30,55);X.fillStyle="#c5a27a";X.beginPath();X.arc(n.x,n.y-68,17,0,7);X.fill();X.fillStyle="#2a2028";X.beginPath();X.arc(n.x,n.y-72,18,Math.PI,0);X.fill();if(Math.abs(n.x-hero.x)<90){X.fillStyle="#eed59d";X.font="13px Georgia";X.fillText("E",n.x-4,n.y-100)}}
+function gateD(g){const on=shards>w;X.save();X.translate(g.x,650);X.fillStyle=on?"rgba(190,130,255,.35)":"rgba(120,120,140,.2)";X.beginPath();X.ellipse(0,-90,58,100,0,0,7);X.fill();X.strokeStyle=on?"#e8c986":"#6b6475";X.lineWidth=10;X.beginPath();X.moveTo(-60,0);X.lineTo(-60,-110);X.arc(0,-110,60,Math.PI,0);X.lineTo(60,0);X.stroke();if(Math.abs(g.x-hero.x)<110){X.fillStyle="#eed59d";X.font="13px Georgia";X.fillText("E",-4,-200)}X.restore()}
+function enemy(e){X.save();X.translate(e.x,e.y);X.shadowColor=e.kind==3?"#c16dff":"#d55e83";X.shadowBlur=e.kind==3?24:8;X.fillStyle=e.hit>0?"#fff0d0":["#523d56","#35464b","#6c4e73","#261d2e"][e.kind];X.beginPath();X.ellipse(0,-35,e.r*.86,e.r*1.05,0,0,7);X.fill();X.shadowBlur=0;X.fillStyle="#efcf83";X.beginPath();X.ellipse(-10,-40,4,6,0,0,7);X.ellipse(10,-40,4,6,0,0,7);X.fill();X.strokeStyle="#b79cbd";X.lineWidth=3;X.beginPath();X.moveTo(-e.r*.55,-e.r*.75-35);X.lineTo(-e.r*.95,-e.r*1.25-35);X.moveTo(e.r*.55,-e.r*.75-35);X.lineTo(e.r*.95,-e.r*1.25-35);X.stroke();X.restore();
+const bw=e.kind==3?110:42,by=e.y-(e.kind==3?112:92);X.fillStyle="#160f1a";X.fillRect(e.x-bw/2,by,bw,6);X.fillStyle=e.kind==3?"#b68aff":"#b05d72";X.fillRect(e.x-bw/2,by,bw*e.hp/e.max,6);if(e.kind==3){X.fillStyle="#e9d4ff";X.font="12px Georgia";X.textAlign="center";X.fillText("THE HOLLOW KING",e.x,by-10);X.textAlign="left"}}
+function player(){const d=CH[choice],leg=hero.ground&&Math.abs(hero.vx)>20?Math.sin(hero.walk)*7:0;X.save();X.translate(hero.x,hero.y);X.scale(hero.face,1);if(hero.inv>0&&Math.floor(t*12)%2)X.globalAlpha=.45;X.strokeStyle="#1c1820";X.lineWidth=10;X.beginPath();X.moveTo(-7,22);X.lineTo(-9+leg,48);X.moveTo(7,22);X.lineTo(9-leg,48);X.stroke();X.fillStyle="#17131a";X.fillRect(-17+leg,45,18,9);X.fillRect(-1-leg,45,18,9);
+X.fillStyle=["#4d3a38","#41305b","#5c4a43"][d.kind];X.fillRect(-22,-20,44,50);X.fillStyle=d.col;X.beginPath();X.arc(0,-43,18,0,7);X.fill();X.fillStyle=["#8a8f9c","#41305b","#2a2028"][d.kind];X.beginPath();X.arc(0,-50,20,Math.PI,0);X.fill();if(d.kind==1){X.beginPath();X.moveTo(-18,-50);X.lineTo(0,-92);X.lineTo(18,-50);X.fill()}X.fillStyle="#eee";X.fillRect(-9,-45,3,3);X.fillRect(6,-45,3,3);
+X.strokeStyle="#bca27d";X.lineWidth=9;X.beginPath();X.moveTo(15,-10);X.lineTo(28,9);X.stroke();
+X.restore()}
+function frame(){const D=hero?WD[w]:null;sky(D);if(!hero)return;X.save();X.translate(0,H-740);X.translate(-cam,0);drawWorld(D);loot.forEach(q=>q.on&&item(q));npcs.forEach(npc);if(gate)gateD(gate);en.forEach(e=>!e.dead&&enemy(e));player();for(const p of parts){X.globalAlpha=Math.max(0,Math.min(1,p.l));X.fillStyle=p.col;X.beginPath();X.arc(p.x,p.y,p.r,0,7);X.fill()}X.globalAlpha=1;X.restore();
+hud.innerHTML=`<b style="letter-spacing:.1em;color:#f3dba4">${CH[choice].name}</b> <span style="color:#a99eb2;font-size:12px">· ${WD[w].n}</span><br><span style="color:#d58b9d">${"♥".repeat(hero.hp)}${"♡".repeat(Math.max(0,hero.max-hero.hp))}</span><br><span style="color:#cbb9df">✦ Moon Shards ${shards}/3</span> &nbsp; <span style="color:#d7c4a0">Renown ${score}</span><br><span style="font-size:11px;color:#b6a9c0">${w==3?"Defeat the Hollow King":shards>w?"Reach the gate →":"Defeat the guardian for its shard"}</span>`}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;try{update(dt);frame()}catch(e){X.fillStyle="#210d12";X.fillRect(0,0,W,H);X.fillStyle="#ffd6d6";X.font="16px monospace";X.fillText("GAME ERROR: "+e.message,20,30)}requestAnimationFrame(loop)}
+/* realism pass */
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const lg=(x0,y0,x1,y1,c)=>{const g=X.createLinearGradient(x0,y0,x1,y1);c.forEach((v,i)=>g.addColorStop(i/(c.length-1),v));return g};
+const glow=(x,y,r,c,a)=>{const o=X.globalAlpha,g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.globalCompositeOperation='lighter';X.globalAlpha=o*a;X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2);X.globalAlpha=o;X.globalCompositeOperation='source-over'};
+const gy=(x,y)=>{let b=null;for(const p of plats)if(x>p[0]&&x<p[0]+p[2]&&p[1]>=y-6&&(b==null||p[1]<b))b=p[1];return b};
+const shadow=(x,y,r)=>{X.save();X.translate(x,y);X.scale(1,.25);const g=X.createRadialGradient(0,0,1,0,0,r);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(-r,-r,r*2,r*2);X.restore()};
+function noiseTex(w,h,col,seed){const c=mk(w,h),g=c.getContext('2d');let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647;g.fillStyle=col;g.fillRect(0,0,w,h);for(const q of [32,10,3]){const t=mk(w/q|0,h/q|0),u=t.getContext('2d'),m=u.createImageData(t.width,t.height);for(let i=0;i<m.data.length;i+=4){m.data[i]=m.data[i+1]=m.data[i+2]=r()*255;m.data[i+3]=255}u.putImageData(m,0,0);g.globalAlpha=q>10?.3:q>3?.22:.16;g.globalCompositeOperation='overlay';g.drawImage(t,0,0,w,h)}g.globalAlpha=1;g.globalCompositeOperation='source-over';g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();for(let x=y%128?64:0;x<w;x+=128){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+64);g.stroke()}}return c}
+const TX={},GC=['#4d5a33','#2f6a3a','#6a7a88','#7a3c5c'];
+const tex=d=>TX[d]||(TX[d]=X.createPattern(noiseTex(256,256,['#4a3f45','#33423a','#4b5262','#4a3445'][d],d+3),'repeat'));
+function realPlats(D){const P=tex(D.d),gc=GC[D.d];for(const p of plats){const x=p[0],y=p[1],pw=p[2],h=y>600?520:100;if(x>cam+W+50||x+pw<cam-50)continue;X.fillStyle=P;X.fillRect(x,y+6,pw,h);X.fillStyle=lg(0,y,0,y+h,['rgba(0,0,0,0)','rgba(5,3,10,.8)']);X.fillRect(x,y+6,pw,h);X.fillStyle=lg(x,0,x+pw,0,['rgba(0,0,0,.45)','rgba(0,0,0,0)','rgba(0,0,0,.4)']);X.fillRect(x,y+6,pw,h);X.fillStyle=lg(0,y,0,y+16,[gc,'rgba(0,0,0,0)']);X.fillRect(x,y,pw,16);X.strokeStyle=gc;X.lineWidth=2;X.beginPath();for(let i=x+3;i<x+pw-2;i+=5){X.moveTo(i,y+2);X.lineTo(i+(i%3-1)*2,y-4-(i*7919)%9)}X.stroke();X.fillStyle='rgba(255,235,200,.3)';X.fillRect(x,y,pw,1.5)}}
+function fogBand(D){const c=D.s[2];X.fillStyle=lg(0,470,0,700,['rgba(0,0,0,0)',c+'88']);X.fillRect(cam,470,W,260);for(let i=0;i<5;i++){const x=cam+(((i*470-t*22-cam*.2)%(W+500))+W+500)%(W+500)-250,y=600+i%3*22;X.save();X.translate(x,y);X.scale(4,1);const g=X.createRadialGradient(0,0,0,0,0,70);g.addColorStop(0,c+'55');g.addColorStop(1,c+'00');X.fillStyle=g;X.fillRect(-70,-70,140,140);X.restore()}}
+const _dw=drawWorld;drawWorld=function(D){_dw(D);realPlats(D);fogBand(D)};
+function sky(D){const d=D||WD[0],mx=W*.78,r=d.d==3?84:62;X.fillStyle=lg(0,0,0,H,[d.s[0],d.s[1],d.s[2],'#0c0a12']);X.fillRect(0,0,W,H);for(let i=0;i<140;i++){X.globalAlpha=(.2+.6*Math.abs(Math.sin(t*(.5+i%5*.3)+i)))*(.3+i%7/9);X.fillStyle=i%9?'#dcd6ea':'#f6dca4';X.fillRect(i*173%W,i*71%Math.max(200,H*.55|0),i%11?1:2,i%11?1:2)}X.globalAlpha=1;glow(mx,120,r*4,d.m,.4);const g=X.createRadialGradient(mx-r*.3,120-r*.3,r*.1,mx,120,r);g.addColorStop(0,'#fff');g.addColorStop(.55,d.m);g.addColorStop(1,'#7f7990');X.fillStyle=g;X.beginPath();X.arc(mx,120,r,0,7);X.fill();X.fillStyle='rgba(55,50,78,.28)';for(const c of [[-.3,-.1,.22],[.25,.25,.16],[.1,-.45,.12],[-.15,.42,.1],[.45,-.15,.08]]){X.beginPath();X.arc(mx+c[0]*r,120+c[1]*r,c[2]*r,0,7);X.fill()}for(let i=0;i<6;i++){const cx=((i*453+t*(5+i*2))%(W+600))-300,cy=70+i*61%240;X.save();X.translate(cx,cy);X.scale(3.6,1);const q=X.createRadialGradient(0,0,0,0,0,70);q.addColorStop(0,d.s[2]+'55');q.addColorStop(1,d.s[2]+'00');X.fillStyle=q;X.fillRect(-70,-70,140,140);X.restore()}}
+function npc(n){shadow(n.x,650,26);X.fillStyle=lg(n.x-20,0,n.x+20,0,['#6a5872','#2c2234','#17101e']);X.beginPath();X.moveTo(n.x-10,n.y-60);X.lineTo(n.x-21,n.y);X.lineTo(n.x+21,n.y);X.lineTo(n.x+10,n.y-60);X.fill();X.fillStyle=lg(n.x-12,n.y-84,n.x+12,n.y-56,['#e0bb96','#8f6a4e']);X.beginPath();X.arc(n.x,n.y-70,14,0,7);X.fill();X.fillStyle='#1d1522';X.beginPath();X.arc(n.x,n.y-72,16,Math.PI,0);X.fill();if(Math.abs(n.x-hero.x)<90){X.fillStyle='#eed59d';X.font='13px Georgia';X.fillText('E',n.x-4,n.y-100)}}
+function enemy(e){const b=e.kind==3,s=b?1.7:1,col=['#3a2a44','#243238','#4a3354','#1b1322'][e.kind],gb=gy(e.x,e.y),ec=b?'rgba(200,120,255,.9)':'rgba(255,190,100,.9)';if(gb!=null)shadow(e.x,gb,e.r*1.2);X.save();X.translate(e.x,e.y-34+Math.sin(t*4+e.x*.01)*3);X.scale(s*(hero.x<e.x?1:-1),s);X.beginPath();X.moveTo(-24,-30);X.quadraticCurveTo(-32,20,-27,44);for(const p of [[-17,36],[-10,50],[-2,38],[6,52],[14,38],[22,48],[27,42]])X.lineTo(p[0],p[1]);X.quadraticCurveTo(32,20,24,-30);X.quadraticCurveTo(0,-64,-24,-30);X.fillStyle=e.hit>0?'#fff0d0':lg(0,-60,0,52,[col,'#08050c']);X.fill();X.strokeStyle='rgba(190,150,255,.35)';X.lineWidth=2;X.stroke();X.fillStyle='#04020a';X.beginPath();X.ellipse(2,-32,13,16,0,0,7);X.fill();if(b){X.strokeStyle='#cbb3e8';X.lineWidth=4;X.beginPath();for(let i=-2;i<=2;i++){X.moveTo(i*9,-58+Math.abs(i)*5);X.lineTo(i*12,-82+Math.abs(i)*8)}X.stroke()}X.fillStyle='#fff3c8';X.beginPath();X.arc(-3,-33,2.5,0,7);X.arc(9,-33,2.5,0,7);X.fill();glow(-3,-33,22,ec,.8);glow(9,-33,22,ec,.8);X.restore();const bw=b?110:42,by=e.y-(b?150:108);X.fillStyle='#160f1a';X.fillRect(e.x-bw/2,by,bw,5);X.fillStyle=b?'#b68aff':'#c0506a';X.fillRect(e.x-bw/2,by,bw*e.hp/e.max,5);if(b){X.fillStyle='#e9d4ff';X.font='12px Georgia';X.textAlign='center';X.fillText('THE HOLLOW KING',e.x,by-9);X.textAlign='left'}}
+function player(){const d=CH[choice],k=d.kind,sw=hero.ground&&Math.abs(hero.vx)>20?Math.sin(hero.walk):0,gb=gy(hero.x,hero.y+31);if(gb!=null)shadow(hero.x,gb,36-Math.min(16,(gb-hero.y-31)/10));X.save();X.translate(hero.x,hero.y);X.scale(hero.face,1);if(hero.inv>0&&Math.floor(t*12)%2)X.globalAlpha=.45;
+const fl=Math.sin(t*3)*4-hero.vx*.03-hero.vy*.012,ar=[['#e3e7ef','#7d8494','#2d313c'],['#7a5aaa','#35254f','#1a1028'],['#9a7a56','#4a3626','#1f1710']][k];
+X.fillStyle=lg(-10,-26,-34,52,[['#8a2f40','#2a0d15'],['#5b3f8c','#1f1330'],['#6a6052','#241f19']][k]);X.beginPath();X.moveTo(-12,-26);X.quadraticCurveTo(-34+fl,8,-32+fl*2,54);X.lineTo(-8,44);X.lineTo(-2,-20);X.fill();
+X.lineCap='round';X.lineWidth=11;for(const s of [-1,1]){X.strokeStyle=lg(0,22,0,50,['#40353d','#18121a']);X.beginPath();X.moveTo(s*6,22);X.lineTo(s*6+s*sw*9,46);X.stroke();X.fillStyle='#120e14';X.fillRect(s*6+s*sw*9-9,45,20,9)}
+X.fillStyle=lg(-22,0,22,0,ar);X.beginPath();X.moveTo(-20,-22);X.lineTo(20,-22);X.lineTo(17,28);X.lineTo(-17,28);X.fill();X.fillStyle='#2a1e14';X.fillRect(-18,16,36,5);X.fillStyle='#d1a552';X.fillRect(-3,15,6,7);X.strokeStyle='rgba(255,255,255,.25)';X.lineWidth=1.5;X.beginPath();X.moveTo(-18,-20);X.lineTo(-15,24);X.stroke();
+X.strokeStyle=ar[1];X.lineWidth=9;X.beginPath();X.moveTo(14,-14);X.lineTo(28,6);X.stroke();X.fillStyle=lg(0,-26,24,-10,ar);X.beginPath();X.ellipse(14,-18,11,8,0,0,7);X.fill();
+X.fillStyle=lg(-14,-58,14,-26,['#e4bf9a','#946a4c']);X.beginPath();X.arc(0,-42,15,0,7);X.fill();
+if(k==0){X.fillStyle=lg(-18,-62,18,-40,ar);X.beginPath();X.arc(0,-44,18,Math.PI,0);X.lineTo(18,-38);X.lineTo(-18,-38);X.fill();X.fillStyle='#05050a';X.fillRect(2,-43,15,3);X.strokeStyle='#a8283c';X.lineWidth=5;X.beginPath();X.moveTo(-4,-62);X.quadraticCurveTo(-20+fl,-70,-24+fl,-48);X.stroke()}
+else if(k==1){X.fillStyle='#d8d4de';X.beginPath();X.moveTo(-10,-34);X.lineTo(0,-8);X.lineTo(10,-34);X.fill();X.fillStyle=lg(-20,-100,20,-50,['#7a5aaa','#241636']);X.beginPath();X.moveTo(-20,-50);X.quadraticCurveTo(0,-70,12+fl*.5,-102);X.quadraticCurveTo(15,-68,20,-50);X.fill();X.beginPath();X.ellipse(0,-50,27,6,0,0,7);X.fill()}
+else{X.fillStyle='#2a2028';X.beginPath();X.arc(0,-44,18,Math.PI*.9,Math.PI*2.1);X.fill();X.fillStyle='#8a2f2f';X.fillRect(-16,-30,32,7)}
+X.fillStyle='#fff';X.fillRect(5,-45,3.5,2.5);X.fillStyle='#10101a';X.fillRect(7,-45,2,2.5);
+X.restore()}
+let LC,LG,GP;
+function lights(){const D=WD[w],oy=H-740;if(!LC||LC.width!=W||LC.height!=H){LC=mk(W,H);LG=LC.getContext('2d')}const g=LG;g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.fillStyle=`rgba(5,4,14,${[.5,.46,.5,.44][D.d]})`;g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';const L=[[hero.x,hero.y-10,300,1]];loot.forEach(q=>q.on&&L.push([q.x,q.y,q.type=='shard'?220:120,.85]));if(gate)L.push([gate.x,560,240,.7]);npcs.forEach(n=>L.push([n.x,n.y-40,130,.6]));en.forEach(e=>!e.dead&&L.push([e.x,e.y-35,e.kind==3?300:110,.45]));for(const l of L){const x=l[0]-cam,y=l[1]+oy,r=g.createRadialGradient(x,y,6,x,y,l[2]);r.addColorStop(0,`rgba(0,0,0,${l[3]})`);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(x-l[2],y-l[2],l[2]*2,l[2]*2)}X.drawImage(LC,0,0);glow(hero.x-cam,hero.y-10+oy,180,'rgba(255,176,100,.5)',.22);loot.forEach(q=>q.on&&q.type=='shard'&&glow(q.x-cam,q.y+oy,140,'rgba(190,120,255,.6)',.4));en.forEach(e=>!e.dead&&glow(e.x-cam,e.y-35+oy,e.kind==3?200:60,e.kind==3?'rgba(190,110,255,.5)':'rgba(255,90,120,.4)',.3))}
+function motes(){const c=['#ffe9a0','#b8ff9a','#a8d8ff','#ff9a5a'][WD[w].d];X.globalCompositeOperation='lighter';for(let i=0;i<46;i++){const x=((i*263-cam*(.4+i%4*.2)+t*(6+i%5*5))%W+W)%W,y=H*.25+(i*97%(H*.65|0))+Math.sin(t*.8+i)*18,a=.25+.35*Math.sin(t*2+i*3)**2;X.globalAlpha=a;X.fillStyle=c;X.beginPath();X.arc(x,y,1+i%3*.6,0,7);X.fill();X.globalAlpha=a*.3;X.beginPath();X.arc(x,y,5+i%3*2,0,7);X.fill()}X.globalAlpha=1;X.globalCompositeOperation='source-over'}
+function vig(){const g=X.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');X.fillStyle=g;X.fillRect(0,0,W,H);if(!GP){const n=mk(128,128),u=n.getContext('2d'),m=u.createImageData(128,128);for(let i=0;i<m.data.length;i+=4){m.data[i]=m.data[i+1]=m.data[i+2]=Math.random()*255;m.data[i+3]=255}u.putImageData(m,0,0);GP=X.createPattern(n,'repeat')}X.save();X.translate(Math.random()*128|0,Math.random()*128|0);X.globalAlpha=.07;X.globalCompositeOperation='overlay';X.fillStyle=GP;X.fillRect(-128,-128,W+128,H+128);X.restore()}
+const _fr=frame;frame=function(){_fr();if(!hero)return;lights();motes();vig()};
+/* enemy archetypes */
+const WV=[];
+function toll(e){const gb=gy(e.x,e.y+60)||650;[-1,1].forEach(s=>WV.push({x:e.x,gy:gb,dir:s,a:e.a-30,b:e.b+30,l:2.5}));burst(e.x,gb-30,14,'#9ae8f0')}
+function ai(e,dt){const d=hero.x-e.x,ad=Math.abs(d),ft=hero.y+31,T=e.ty;e.hit=Math.max(0,e.hit-dt);e.aura=Math.max(0,e.aura-dt);e.tm-=dt;e.x+=e.vx*dt;e.vx*=.85;
+const tch=(rx,top,n)=>{if(ad<rx&&ft>top&&hero.inv<=0)hurt(n)},go=sp=>{e.x+=Math.sign(d)*sp*dt};
+if(T=='hound'){if(e.s=='idle'){e.f=d<0?-1:1;if(ad<520)go(60);if(ad<430&&e.tm<=0){e.s='wind';e.tm=.5}}else if(e.s=='wind'){if(e.tm<=0){e.s='lunge';e.tm=.45}}else if(e.s=='lunge'){e.x+=e.f*700*dt;if(e.tm<=0){e.s='rec';e.tm=.8}}else if(e.s=='rec'){e.x+=e.f*200*Math.max(0,e.tm)*dt;if(e.tm<=0){e.s='idle';e.tm=1.2}}if(e.s!='rec')tch(52,618,1)}
+else if(T=='shrike'){const gnd=gy(e.x,e.y)||650;if(e.s=='idle'){e.f=d<0?-1:1;if(ad<560&&e.tm<=0){e.s='wind';e.tm=.7;e.tx=hero.x;e.ty2=hero.y}}else if(e.s=='wind'){if(e.tm<=0){const a=Math.atan2(e.ty2-e.y,e.tx-e.x);e.ang=a;e.vxd=Math.cos(a)*900;e.vyd=Math.sin(a)*900;e.s='dive';e.tm=1.2}}else if(e.s=='dive'){e.x+=e.vxd*dt;e.y+=e.vyd*dt;if(Math.abs(hero.x-e.x)<45&&Math.abs(hero.y-e.y)<60&&hero.inv<=0)hurt(1);if(e.y>=gnd-24){e.y=gnd-24;e.s='rec';e.tm=1.1}else if(e.tm<=0)e.s='ret'}else if(e.s=='rec'){if(e.tm<=0)e.s='ret'}else{const dx=e.px-e.x,dy=e.py-e.y,l=Math.hypot(dx,dy);if(l<12){e.x=e.px;e.y=e.py;e.s='idle';e.tm=2}else{e.x+=dx/l*350*dt;e.y+=dy/l*350*dt}}}
+else if(T=='toller'){e.f=d<0?-1:1;if(e.s=='idle'){if(ad<250)e.x-=Math.sign(d)*40*dt;else if(ad>380)go(30);if(ad<650&&e.tm<=0){e.s='wind';e.tm=.6}}else if(e.s=='wind'){if(e.tm<=0){toll(e);e.s='toll2';e.tm=.5}}else if(e.s=='toll2'){if(e.tm<=0){toll(e);e.s='rec';e.tm=1.2}}else if(e.tm<=0){e.s='idle';e.tm=2.4}}
+else if(T=='cand'){if(e.s=='idle'){e.f=d<0?-1:1;if(ad<300)e.x-=Math.sign(d)*45*dt;else if(ad>440)go(40);if(e.tm<=0&&ad<700){e.s='wind';e.tm=.8}}else if(e.s=='wind'){if(e.tm<=0){e.s='pulse';e.tm=.4;e.r2=0;e.h2=0;en.forEach(o=>!o.dead&&o!=e&&Math.abs(o.x-e.x)<300&&(o.aura=4))}}else if(e.s=='pulse'){e.r2+=750*dt;if(!e.h2&&Math.abs(ad-e.r2)<25&&ft>560&&hero.inv<=0){e.h2=1;hurt(1)}if(e.tm<=0){e.s='rec';e.tm=1}}else if(e.tm<=0){e.s='idle';e.tm=5}}
+else if(T=='guard'){if(e.s=='idle'){e.f=d<0?-1:1;e.sh=1;if(ad>110)go(40);if(ad<150&&e.tm<=0){e.s='wind';e.tm=.9;e.sh=0}}else if(e.s=='wind'){if(e.tm<=0){e.s='slam';e.tm=.15;const q=d*-1*e.f*-1;if(d*e.f>-20&&d*e.f<150&&ft>560&&hero.inv<=0)hurt(2);burst(e.x+e.f*90,640,20,'#c9b8d8')}}else if(e.s=='slam'){if(e.tm<=0){e.s='rec';e.tm=1.3}}else if(e.tm<=0){e.s='idle';e.sh=1;e.tm=1.2}if(e.s=='idle')tch(48,562,1)}
+if(T!='shrike')e.x=Math.max(e.a,Math.min(e.b,e.x))}
+function spawn(i){WV.length=0;en.forEach((e,j)=>{if(e.kind==3)return;let ty=null;if(i==0&&j%2==0)ty='hound';else if(i==1)ty=j%3==0?'hound':j%3==1?'shrike':null;else if(i==2)ty=j%3==0?'toller':j%3==1?'hound':null;else if(i==3)ty=['cand','guard','toller',null][j%4];if(!ty)return;
+if(ty=='shrike'){const p=plats.filter(p=>p[1]<600).sort((a,b)=>Math.abs(a[0]+a[2]/2-e.x)-Math.abs(b[0]+b[2]/2-e.x))[0];if(!p)ty='hound';else{e.x=e.px=p[0]+p[2]/2;e.y=e.py=p[1]-30}}
+Object.assign(e,{ty,s:'idle',tm:1+Math.random(),f:1,aura:0,sh:1});if(ty=='guard'){e.r=34;e.hp+=3}if(ty=='cand')e.hp=Math.max(2,e.hp-1);if(ty=='shrike')e.hp=2;if(ty=='toller')e.hp++;e.max=e.hp})}
+const _ld=load;load=function(i){_ld(i);spawn(i)};
+const _he=hitEnemy;hitEnemy=function(e,dm){if(e.ty=='guard'&&e.sh&&(hero.x-e.x)*e.f>0){burst(e.x+e.f*30,e.y+20,8,'#cfc8e0');return}if(e.aura>0)dm=Math.max(1,dm>>1);if(e.ty=='toller'&&e.s=='rec')dm++;const g=e.aura>0||e.ty=='guard';_he(e,dm);if(g)e.vx=0;if(e.s=='wind'&&e.ty!='guard'){e.s='idle';e.tm=1.2}};
+const _up=update;update=function(dt){_up(dt);if(!game||fin||dialog)return;for(const v of WV){v.x+=v.dir*300*dt;v.l-=dt;if(Math.abs(hero.x-v.x)<24&&hero.y+31>v.gy-40&&hero.y+31<v.gy+6&&hero.inv<=0)hurt(1)}for(let i=WV.length-1;i>=0;i--)if(WV[i].l<=0||WV[i].x<WV[i].a||WV[i].x>WV[i].b)WV.splice(i,1)};
+const _dw2=drawWorld;drawWorld=function(D){_dw2(D);for(const v of WV){X.save();X.translate(v.x,v.gy);X.scale(v.dir,1);X.fillStyle=lg(0,-46,0,0,['rgba(160,235,245,0)','rgba(160,235,245,.8)']);X.beginPath();X.moveTo(-18,0);X.quadraticCurveTo(0,-46,16,-44);X.quadraticCurveTo(10,-20,22,0);X.fill();X.restore();glow(v.x,v.gy-12,50,'rgba(120,220,240,.7)',.5)}};
+function bar(e){const by=e.ty=='shrike'?e.y-48:e.ty=='cand'?490:e.ty=='toller'?e.y-150:e.ty=='guard'?525:588;X.fillStyle='#160f1a';X.fillRect(e.x-21,by,42,5);X.fillStyle='#c0506a';X.fillRect(e.x-21,by,42*e.hp/e.max,5)}
+function dHound(e){shadow(e.x,650,44);X.save();X.translate(e.x,626);X.scale(e.f,1);X.scale(e.s=='lunge'?1.25:1,e.s=='wind'?.8:1);X.fillStyle=lg(0,-18,0,16,['#4e3e4a','#120c14']);X.beginPath();X.ellipse(0,0,40,15,0,0,7);X.fill();X.beginPath();X.moveTo(30,-8);X.lineTo(58,-2);X.lineTo(34,10);X.fill();X.strokeStyle='#cdbfd0';X.lineWidth=3;X.beginPath();for(let i=-3;i<=3;i++){X.moveTo(i*9,-13);X.lineTo(i*9+3,-22)}X.stroke();X.strokeStyle='#1a1220';X.lineWidth=6;const l=Math.sin(t*14+e.x)*(e.s=='idle'?3:7);X.beginPath();X.moveTo(-26,8);X.lineTo(-26+l,24);X.moveTo(24,8);X.lineTo(24-l,24);X.stroke();glow(44,-3,26,'rgba(255,80,60,.9)',.9);X.restore()}
+function dShrike(e){if(e.s=='wind'){X.strokeStyle='rgba(255,240,200,.4)';X.lineWidth=2;X.beginPath();X.moveTo(e.x,e.y);X.lineTo(e.tx,e.ty2);X.stroke()}X.save();X.translate(e.x,e.y);if(e.s=='dive')X.rotate(e.ang);else X.scale(e.f,1);const wy=e.s=='wind'?-58:e.s=='dive'?-6:-14,wx=e.s=='wind'?-18:-38;X.fillStyle=lg(0,-14,0,14,['#4a3f55','#0f0a14']);X.beginPath();X.ellipse(0,0,22,14,0,0,7);X.fill();X.beginPath();X.arc(18,-6,8,0,7);X.fill();X.fillStyle='#e8e2ee';X.beginPath();X.ellipse(6,4,9,8,0,0,7);X.fill();X.fillStyle='#d8b86a';X.beginPath();X.moveTo(24,-8);X.lineTo(37,-4);X.lineTo(24,-2);X.fill();X.fillStyle='#2e2538';X.beginPath();X.moveTo(-2,-6);X.lineTo(wx,wy);X.lineTo(wx+10,wy+30);X.lineTo(6,4);X.fill();glow(20,-8,20,'rgba(255,230,150,.9)',.8);X.restore()}
+function dToll(e){const y=e.y-70+Math.sin(t*2+e.x)*5,w=e.s=='wind'||e.s=='toll2';X.save();X.translate(e.x,y);X.rotate(w?Math.sin(t*30)*.12:0);X.fillStyle=lg(-26,0,26,0,['#c89a58','#6a4a26','#2a1a0e']);X.beginPath();X.moveTo(-10,-34);X.quadraticCurveTo(-34,0,-34,30);X.lineTo(34,30);X.quadraticCurveTo(34,0,10,-34);X.fill();X.fillStyle='#e6e0d4';X.beginPath();X.arc(0,-46,13,0,7);X.fill();X.fillStyle='#0a0810';X.fillRect(-7,-49,5,6);X.fillRect(3,-49,5,6);X.restore();glow(e.x,y-2,w?90:44,w?'rgba(225,250,255,.9)':'rgba(90,200,220,.7)',.6)}
+function dCand(e){shadow(e.x,650,28);if(e.s=='wind'){X.strokeStyle='rgba(190,120,255,'+(.3+.2*Math.sin(t*20))+')';X.lineWidth=3;X.beginPath();X.ellipse(e.x,648,300,14,0,0,7);X.stroke()}if(e.s=='pulse'){X.strokeStyle='rgba(210,150,255,.8)';X.lineWidth=5;X.beginPath();X.ellipse(e.x,640,e.r2,14,0,0,7);X.stroke()}X.save();X.translate(e.x,650);X.scale(e.f,1);X.fillStyle=lg(-20,0,20,0,['#5a4a6a','#241a30','#120c1a']);X.beginPath();X.moveTo(-8,-118);X.lineTo(-22,0);X.lineTo(22,0);X.lineTo(8,-118);X.fill();X.fillStyle='#0e0a14';X.beginPath();X.arc(0,-112,14,Math.PI,0);X.lineTo(14,-100);X.lineTo(-14,-100);X.fill();X.strokeStyle='#7a6248';X.lineWidth=4;X.beginPath();X.moveTo(28,0);X.lineTo(28,-130);X.stroke();glow(28,-138,e.s=='wind'?90:50,'rgba(190,120,255,.9)',.9);X.restore()}
+function dGuard(e){shadow(e.x,650,52);X.save();X.translate(e.x,650);X.scale(e.f,1);X.fillStyle=lg(-22,0,22,0,['#8a7a96','#3a3244','#15111c']);X.fillRect(-20,-66,40,60);X.fillStyle='#1c1624';X.fillRect(-18,-8,13,8);X.fillRect(5,-8,13,8);X.fillStyle=lg(-16,-96,16,-72,['#b0a6bc','#40384c']);X.beginPath();X.arc(0,-78,16,0,7);X.fill();X.fillStyle='#d6a8ff';X.fillRect(2,-80,14,3);X.fillStyle='#c9a24f';for(let i=-1;i<=1;i++){X.beginPath();X.moveTo(i*9-4,-92);X.lineTo(i*9,-104);X.lineTo(i*9+4,-92);X.fill()}const mx=e.s=='slam'?62:e.s=='wind'?10:28,my=e.s=='slam'?-8:e.s=='wind'?-114:-18;X.strokeStyle='#5a4632';X.lineWidth=6;X.beginPath();X.moveTo(6,-50);X.lineTo(mx,my);X.stroke();X.fillStyle='#8a8f9c';X.beginPath();X.arc(mx,my,12,0,7);X.fill();if(e.sh){X.fillStyle=lg(24,0,38,0,['#6a5a78','#241c30']);X.fillRect(24,-98,14,98)}else{X.fillStyle='#3a3046';X.fillRect(34,-8,64,8)}if(e.s=='wind')glow(40,-4,70,'rgba(255,140,80,.8)',.6);X.restore()}
+const _en=enemy;enemy=function(e){const f={hound:dHound,shrike:dShrike,toller:dToll,cand:dCand,guard:dGuard}[e.ty];if(f){f(e);bar(e)}else _en(e);if(e.aura>0){const cy=e.ty=='shrike'?e.y:e.ty=='hound'?626:e.y-35;X.strokeStyle='rgba(255,190,90,.65)';X.lineWidth=3;X.beginPath();X.ellipse(e.x,cy,40,e.ty=='hound'?24:60,0,0,7);X.stroke();glow(e.x,cy,70,'rgba(255,170,60,.6)',.4)}};
+/* visual upgrade pass (disabled) */
+if(0){let hs=0,shake=0,flash=0,lnd=0,BC,BG;
+const GR=[['#5a6cff','#ffb070'],['#2fb9a0','#e0c060'],['#7aa6ff','#c8d0e8'],['#ff4a7a','#ffa050']],AMB=['120,110,175','84,128,130','100,118,170','165,88,120'];
+function lights(){const D=WD[w],oy=H-740;if(!LC||LC.width!=W||LC.height!=H){LC=mk(W,H);LG=LC.getContext('2d')}const g=LG;g.globalCompositeOperation='source-over';g.fillStyle='rgb('+AMB[D.d]+')';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
+const L=[[hero.x,hero.y-10,330,'255,205,150',.95],[W*.78+cam,120-oy,210,'255,255,255',1]];loot.forEach(q=>q.on&&L.push([q.x,q.y,q.type=='shard'?240:130,q.type=='shard'?'200,130,255':'255,225,150',.85]));if(gate)L.push([gate.x,560,260,shards>w?'200,140,255':'140,140,170',.7]);npcs.forEach(n=>L.push([n.x,n.y-40,150,'255,190,120',.75]));en.forEach(e=>!e.dead&&L.push([e.x,e.y-35,e.kind==3?300:120,e.kind==3?'190,110,255':e.ty=='toller'?'110,220,240':'255,110,100',.55]));WV.forEach(v=>L.push([v.x,v.gy-20,110,'120,220,240',.7]));
+for(const l of L){const x=l[0]-cam,y=l[1]+oy;if(x<-l[2]||x>W+l[2])continue;const r=g.createRadialGradient(x,y,4,x,y,l[2]);r.addColorStop(0,'rgba('+l[3]+','+l[4]+')');r.addColorStop(1,'rgba('+l[3]+',0)');g.fillStyle=r;g.fillRect(x-l[2],y-l[2],l[2]*2,l[2]*2)}
+X.globalCompositeOperation='multiply';X.drawImage(LC,0,0);X.globalCompositeOperation='soft-light';X.globalAlpha=.8;X.fillStyle=lg(0,0,0,H,GR[D.d]);X.fillRect(0,0,W,H);X.globalAlpha=1;X.globalCompositeOperation='source-over'}
+function rays(){const D=WD[w],mx=W*.78,my=120;X.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const a=1.85+i*.14+Math.sin(t*.25+i)*.03,l=H*1.3,wd=.04+i%2*.03,g=X.createLinearGradient(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l);g.addColorStop(0,D.m+'38');g.addColorStop(1,D.m+'00');X.fillStyle=g;X.beginPath();X.moveTo(mx,my);X.lineTo(mx+Math.cos(a-wd)*l,my+Math.sin(a-wd)*l);X.lineTo(mx+Math.cos(a+wd)*l,my+Math.sin(a+wd)*l);X.fill()}X.globalCompositeOperation='source-over'}
+function fg(){X.fillStyle='#04020a';X.beginPath();X.moveTo(-30,H);for(let x=-30;x<W+60;x+=20){const u=x+cam*1.35,h=Math.abs(Math.sin(u*.031))*26+Math.abs(Math.sin(u*.113))*14;X.lineTo(x,H-8);X.lineTo(x+7,H-22-h);X.lineTo(x+14,H-8)}X.lineTo(W+60,H);X.fill();X.strokeStyle='#04020a';X.lineWidth=3;X.beginPath();for(let i=0;i<14;i++){const x=(((i*91-cam*1.25)%(W+300))+W+300)%(W+300)-150,l=40+(i*37%60)+Math.sin(t*.9+i)*6,sw=Math.sin(t*.7+i)*12;X.moveTo(x,0);X.quadraticCurveTo(x+sw*.6,l*.6,x+sw,l)}X.stroke()}
+const _mo=motes;motes=function(){rays();_mo();fg()};
+function bloom(){const w4=W>>3,h4=H>>3;if(!BC||BC.width!=w4||BC.height!=h4){BC=mk(w4,h4);BG=BC.getContext('2d')}BG.globalCompositeOperation='source-over';BG.drawImage(C,0,0,w4,h4);BG.globalCompositeOperation='multiply';BG.drawImage(BC,0,0);BG.drawImage(BC,0,0);X.globalCompositeOperation='lighter';X.globalAlpha=.8;X.drawImage(BC,0,0,W,H);X.globalAlpha=1;X.globalCompositeOperation='source-over'}
+function vig(){bloom();const a=Math.max(flash,hero.hp<=2?.22+.12*Math.sin(t*6):0),R=Math.min(W,H),M=Math.max(W,H);let g=X.createRadialGradient(W/2,H*.5,R*.32,W/2,H*.5,M*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');X.fillStyle=g;X.fillRect(0,0,W,H);if(a>0){g=X.createRadialGradient(W/2,H*.5,R*.3,W/2,H*.5,M*.7);g.addColorStop(0,'rgba(200,20,40,0)');g.addColorStop(1,'rgba(200,20,40,'+a+')');X.fillStyle=g;X.fillRect(0,0,W,H)}if(!GP){const n=mk(128,128),u=n.getContext('2d'),m=u.createImageData(128,128);for(let i=0;i<m.data.length;i+=4){m.data[i]=m.data[i+1]=m.data[i+2]=Math.random()*255;m.data[i+3]=255}u.putImageData(m,0,0);GP=X.createPattern(n,'repeat')}X.save();X.translate(Math.random()*128|0,Math.random()*128|0);X.globalAlpha=.07;X.globalCompositeOperation='overlay';X.fillStyle=GP;X.fillRect(-128,-128,W+128,H+128);X.restore()}
+const _dw3=drawWorld;drawWorld=function(D){_dw3(D);for(const p of plats){if(p[0]>cam+W||p[0]+p[2]<cam)continue;X.fillStyle=lg(0,p[1],0,p[1]+4,['rgba(250,240,215,.75)','rgba(250,240,215,0)']);X.fillRect(p[0],p[1],p[2],4)}};
+const _sk=sky;sky=function(D){_sk(D);if(D&&D.d<3){const k=(D.d+1)/4,x=W*.16,y=H-330;glow(x,y,260,'rgba(255,50,90,'+(.18+.2*k)+')',1);X.fillStyle='#0a060e';for(let i=0;i<5;i++){const b=y-40-i%3*22;X.fillRect(x-70+i*30,b,18,90);X.beginPath();X.moveTo(x-72+i*30,b);X.lineTo(x-61+i*30,b-26);X.lineTo(x-50+i*30,b);X.fill()}}};
+const _pl=player;player=function(){const sy=1+Math.min(.14,Math.abs(hero.vy)/4000)-(lnd>0?lnd*1.1:0),sx=1/Math.sqrt(sy);X.save();X.translate(hero.x,hero.y+31);X.scale(sx,sy);X.translate(-hero.x,-hero.y-31);X.shadowColor=WD[w].m+'aa';X.shadowOffsetX=2;X.shadowOffsetY=-2;X.shadowBlur=0;_pl();X.restore()};
+const _en2=enemy;enemy=function(e){X.save();X.shadowColor=WD[w].m+'88';X.shadowOffsetX=2;X.shadowOffsetY=-2;_en2(e);X.restore();if(e.hit>0&&!e.dead)glow(e.x,e.ty=='shrike'?e.y:e.ty=='hound'?626:e.y-40,55,'rgba(255,255,255,.95)',.9)};
+const _he2=hitEnemy;hitEnemy=function(e,dm){const dd=e.dead;_he2(e,dm);if(!dd){hs=e.dead?(e.kind==3?.25:.12):.07;shake=Math.max(shake,e.dead?.7:.3)}};
+const _hu=hurt;hurt=function(n){const i=hero.inv;_hu(n);if(i<=0&&hero.inv>0){hs=.09;shake=Math.max(shake,.6);flash=.35}};
+const _up2=update;update=function(dt){if(hs>0){hs-=dt;return}const g=hero&&hero.ground;_up2(dt);lnd=Math.max(0,lnd-dt);flash=Math.max(0,flash-dt);if(hero&&game&&!g&&hero.ground){lnd=.13;burst(hero.x,hero.y+30,6,'#9a8f9c')}if(hero&&game)cam=Math.max(0,Math.min(WD[w].len-W,cam+hero.face*1.5))};
+const _fr2=frame;frame=function(){X.save();if(shake>.01){const s=shake*shake*16;X.translate((Math.random()-.5)*s,(Math.random()-.5)*s)}_fr2();X.restore();shake*=.88};}
+/* campaign story pass */
+let ph=0,t0=0;
+const HK={knight:`King Edric knighted you at this gate. Tonight his bells have gone silent.`,wizard:`You warned the court the Moon would return. No one listened, and now the sky agrees.`,horseman:`You carried the king's last letter to Castle Dusk. You never saw it opened.`};
+const SD=[`Moon Shard I, Warmth: a pulse of heat, as if someone held it all night.`,`Moon Shard II, Her Voice: it hums a lullaby you almost know.`,`Moon Shard III, His Name: the inscription is worn smooth, except for five letters. E-D-R-I-C.`];
+WD[0].N=[[0,'Elder Rowan',`The last bell rang and the Moon answered. Follow the road east, and don't let anything hollow stand between you and dawn.`],[2,'Mara the Smith',`Take the whetstone. The creatures all wear the royal crest on their collars, and I don't like what that means.`]];
+WD[1].N=[[0,'Sister Elian',`The woods remember him as gentle. Listen, the trees still hum his lullaby.`],[3,'Keeper Tomas',`I kept the royal gardens. Silver lilies bloom here now, and only near the shards.`]];
+WD[2].N=[[0,'Captain Vey',`We never fought the king. We held this wall so no one would disturb his heart.`],[3,'Princess Lyra',`Bring his heart back and he may break the Moon... or break with it. The crown will offer you everything, so take nothing.`]];
+WD[3].N=[[0,'Dying Guard',`He ordered us to stop you, and we couldn't. Tell him the garden is still there.`]];
+function intro(i){const T=[`<i>${HK[choice]}</i><br><br>Whispering Vale: the last bell has tolled and the Moon answered. Defeat Greyfang, the king's hound; it carries the first Moon Shard. Then pass the Vale Gate.`,`Behind you the Vale's last lantern goes out. Ahead, Mother Shrike guards the second Moon Shard among the mourning trees.`,`The Bellwarden waits among the broken pillars with the third Moon Shard. The Moon hangs closer now, as if listening.`,`Castle Dusk blazes violet. Three shards beat in your pack like a single heart.`];cut(`WORLD ${RN[i]} · ${WD[i].n.toUpperCase()}`,T[i],[[i?'Step through':'Enter the realm',()=>enter(i)]])}
+const _en0=enter;enter=function(i){_en0(i);t0=t};
+function box(n,l){dn.textContent=n;dt.textContent=l;dlg.style.display='block';dialog=1}
+function vision(){game=0;const V=[`Grieve, little king. I will keep every tear.`,`Then you'll find none. I am tearing it out and scattering it where you can never feed.`,`The shards were never keys. They are a grieving man's heart, and you are carrying it home.`],S=['THE MOON','KING EDRIC','AND SO YOU KNOW'];const f=i=>cut('A VISION · '+S[i],`<i>${V[i]}</i>`,[[i<2?'Continue':'Carry on',i<2?()=>f(i+1):()=>{ov.style.display='none';game=1;say(SD[1])}]]);f(0)}
+function cards(sub,A,i){const l=i==A.length-1;cut(sub,A[i],[[l?'Return to the title':'Continue',l?home:()=>cards(sub,A,i+1)]])}
+function finale(){game=0;cut('HIS NAME',`<i>Say my name. Please, before it eats the rest.</i><br><br>You say his name. For a moment, he is a king again.`,[['Continue',()=>cut('THE HOLLOW KING FALLS',`The crown rolls across the stone and the Moon holds its breath. The three shards rise from your pack, humming.<br><br>Princess Lyra's words return: <i>the crown will offer you everything.</i>`,[['Shatter the Moon',()=>ending(0)],['Claim the crown',()=>ending(1)]])]])}
+function ending(b){cards(b?'ENDING · THE HOLLOW CROWN':'ENDING · THE DAWN',b?[`You lift the crown. The Moon does not fight you. It kneels.`,`The bells ring again, on your command, for a kingdom that no longer remembers why they stopped.`,`In the garden, the lilies stay closed. The night will never end, and no one remembers it should.<br><br>Renown: ${score}`]:[`The shards fall into his chest like rain finding its river. Edric weeps for the first time in a year, and the Moon breaks apart over Castle Dusk.`,`Dawn climbs the broken roof. In the Vale one bell begins to ring, then every bell in the kingdom.`,`In the garden, a white lily opens. Somewhere, someone finally finishes grieving.<br><br>Renown: ${score}`],0)}
+const BO=[{ty:'hound',n:`GREYFANG, THE KING'S HOUND`,l:`Loyalty is only a door. I have opened it.`,hp:14,s:1.7},{ty:'shrike',n:`MOTHER SHRIKE, NEST-WARDEN OF MOONBROOK`,l:`The nest is lined with unopened royal letters.`,hp:14,s:1.6},{ty:'toller',n:`THE BELLWARDEN, WHO RANG THE LAST BELL`,l:`I rang the final toll so he would not have to hear it. Forgive me, I cannot let you wake him.`,hp:16,s:1.6,half:`The bell cannot ring for her. It can only ring for you.`}];
+function mkBoss(i){if(i==0){const g=plats.filter(p=>p[1]==650);npcs.push({x:g[1][0]+200,y:650,name:'Carved Plaque',text:`Here the queen planted a lily for every child born in the Vale. They have not bloomed since her funeral.`,o:1})}if(i>2)return;const B=BO[i],sx=(WD[i].len*.6|0)+115,gp=plats.filter(p=>p[1]==650).sort((a,b)=>Math.abs(a[0]+a[2]/2-sx)-Math.abs(b[0]+b[2]/2-sx))[0],x=Math.max(gp[0]+60,Math.min(gp[0]+gp[2]-60,sx)),sh=B.ty=='shrike';en.push({x,y:sh?460:585,px:x,py:460,r:44,hp:B.hp,max:B.hp,kind:0,hit:0,dead:0,vx:0,a:gp[0]+30,b:gp[0]+gp[2]-30,ty:B.ty,s:'idle',tm:2,f:1,aura:0,sh:1,boss:1,bs:B.s,name:B.n,line:B.l,half:B.half})}
+const _ld2=load;load=function(i){_ld2(i);ph=0;mkBoss(i)};
+const _np=npc;npc=function(n){if(n.o){X.fillStyle='#4a4450';X.fillRect(n.x-15,n.y-48,30,48);X.fillStyle='#8a8494';X.fillRect(n.x-15,n.y-48,30,3);X.fillStyle='#6a6474';X.fillRect(n.x-9,n.y-38,18,2);X.fillRect(n.x-9,n.y-30,18,2);if(Math.abs(n.x-hero.x)<90){X.fillStyle='#eed59d';X.font='13px Georgia';X.fillText('E',n.x-4,n.y-60)}}else _np(n)};
+const _eb=enemy;enemy=function(e){if(e.bs){X.save();const by=e.ty=='shrike'?e.y:650;X.translate(e.x,by);X.scale(e.bs,e.bs);X.translate(-e.x,-by);_eb(e);X.restore()}else _eb(e)};
+const _he3=hitEnemy;hitEnemy=function(e,dm){const d=e.dead;_he3(e,dm);if(e.boss&&e.dead&&!d){score+=300;say(e.ty=='hound'?`Royal Collar: engraved Greyfang, who waits at the door. The door has not opened in a year.`:e.ty=='shrike'?`The nest spills silver lilies and unopened royal letters.`:`The great bell falls silent at last.`)}};
+const _act=act;act=function(){if(!dialog&&gate&&Math.abs(gate.x-hero.x)<110&&!npcs.some(n=>Math.abs(n.x-hero.x)<90)&&shards>w&&en.some(e=>e.boss&&!e.dead)){say('The guardian still stands between you and the gate.');return}_act()};
+const _up4=update;update=function(dt){const s0=shards;_up4(dt);if(!game||fin||!hero||dialog)return;if(shards>s0){say(SD[shards-1]);if(shards==2)vision()}
+for(const e of en){if(e.dead)continue;if(e.boss){if(!e.intro&&Math.abs(hero.x-e.x)<650){e.intro=1;box(e.name,e.line)}if(e.half&&!e.hf&&e.hp<=e.max/2){e.hf=1;say(e.half)}}
+if(e.kind==3){if(!e.intro&&Math.abs(hero.x-e.x)<700){e.intro=1;box(`THE HOLLOW KING, EDRIC, HOLLOWED BY THE MOON`,`You bring me the pieces of my heart. I broke the seals to hear her voice again. Do you know what it is to hear the dead call you by name?`)}if(e.hp<=e.max*2/3&&!e.p2){e.p2=1;ph=2;say(`Warm... it was warm. Who is... who is she?`)}if(e.hp<=e.max/3&&!e.p3){e.p3=1;ph=3;say(`Say my name. Please, before it eats the rest.`)}
+if(ph==2){e.cy=(e.cy||0)+dt;const z=e.cy%4>3;if(z&&!e.fz){e.fz=1;e.a0=e.a;e.b0=e.b;e.a=e.b=e.x;burst(e.x,e.y-40,16,'#cfe0ff')}else if(!z&&e.fz){e.fz=0;e.a=e.a0;e.b=e.b0}}else if(e.fz){e.fz=0;e.a=e.a0;e.b=e.b0}}}};
+const _dw4=drawWorld;drawWorld=function(D){_dw4(D);const c=['#f2eee4','#cfe0ff','#8a8f9c','#5a4636'][D.d],dr=D.d==3?8:0;for(const p of plats){if(p[1]!=650||p[0]>cam+W||p[0]+p[2]<cam)continue;for(let x=p[0]+60+(p[0]%90);x<p[0]+p[2]-30;x+=170){X.strokeStyle='#2a3a2a';X.lineWidth=2;X.beginPath();X.moveTo(x,650);X.quadraticCurveTo(x+dr,630,x+dr*2,616);X.stroke();X.fillStyle=c;X.beginPath();X.ellipse(x+dr*2,613,4,8,0,0,7);X.ellipse(x+dr*2-6,616,3,7,-.5,0,7);X.ellipse(x+dr*2+6,616,3,7,.5,0,7);X.fill();if(D.d==1)glow(x,614,26,'rgba(190,210,255,.7)',.6)}}};
+const _fr3=frame;frame=function(){_fr3();if(!hero)return;if(w==0&&t-t0<10){X.fillStyle='rgba(120,30,90,'+.28*Math.sin(Math.PI*(t-t0)/10)+')';X.fillRect(0,0,W,H)}if(w!=3||ph<2)return;const mx=W*.78;X.strokeStyle='rgba(15,8,25,.85)';X.lineWidth=3;X.beginPath();X.moveTo(mx-30,90);X.lineTo(mx-5,120);X.lineTo(mx-20,150);X.lineTo(mx+10,175);X.moveTo(mx-5,120);X.lineTo(mx+32,108);X.stroke();for(let x=cam-cam%90;x<cam+W;x+=90)glow(x-cam,650+H-748,30,'rgba(210,220,255,.8)',.5+.3*Math.sin(t*3+x));if(ph==3){X.fillStyle=lg(0,0,0,H,['rgba(60,10,90,0)','rgba(60,10,90,.35)']);X.fillRect(0,0,W,H)}};
+/* weapons + inventory */
+const R0=[['Iron Sword','sw','m',3,115,.3,'',0,'#d8dce6'],['Rusted Dagger','dg','m',1,70,.14,'',0,'#a89a88'],[`Hunter's Spear`,'sp','m',3,170,.45,'',0,'#c9b48a'],[`Woodcutter's Axe`,'ax','m',4,105,.6,'k',0,'#b0846a'],['Hunting Bow','bw','r',2,0,.5,'',0,'#c9a46a',800,250,1],['Apprentice Wand','st','r',2,0,.3,'',0,'#bd8cff',600,0,1],['Rider Lance','sp','m',3,150,.5,'c',0,'#e0c890'],
+['Throwing Knives','dg','r',1,0,.22,'',1,'#cfd4e0',900,0,3],['Thrown Hatchet','ax','r',3,0,.55,'',1,'#b0846a',650,900,1],['Rapier','sw','m',2,130,.2,'',1,'#e8ecf4'],['Gravewhip','wh','m',2,190,.4,'',1,'#8a6aa0'],['Crossbow','bw','r',4,0,1,'p',1,'#a8a8b4',1100,0,1],['Frost Wand','st','r',2,0,.35,'s',1,'#9ad8ff',650,0,1],['Ember Sword','sw','m',3,115,.32,'b',1,'#ff8a4a'],
+['War Hammer','mc','m',5,95,.85,'sk',2,'#8a8f9c'],['Halberd','hb','m',4,165,.7,'',2,'#b8b0a0'],[`Reaper's Scythe`,'sc','m',3,150,.55,'w',2,'#6a5a7a'],['Fire Staff','st','r',3,0,.7,'b',2,'#ff6a3a',500,0,1],['Storm Rod','st','r',3,0,.6,'p',2,'#ffe36a',900,0,1],['Moonblade','sw','m',4,120,.32,'l',2,'#cfe0ff'],['Frost Saber','sw','m',3,115,.35,'s',2,'#9ad8ff'],
+['Greatsword','sw','m',6,140,1,'k',3,'#e8dcc0'],['Crownguard Mace','mc','m',5,100,.9,'s',3,'#7a6a88'],['Wax Staff','st','r',2,0,.8,'b',3,'#e8b86a',450,0,1],['Hollow Scepter','st','r',4,0,.55,'p',3,'#d6a8ff',600,0,3],[`Queen's Lily Blade`,'sw','m',5,125,.3,'l',3,'#f2eee4'],['Voidbow','bw','r',3,0,.4,'p',3,'#8a6aff',1000,0,2]];
+const WP=R0.map(r=>({nm:r[0],sh:r[1],t:r[2],d:r[3],r:r[4],c:r[5],f:r[6],tr:r[7],col:r[8],v:r[9]||0,g:r[10]||0,n:r[11]||1}));
+const IT={potion:['Healing Draught','Restores 4 hearts. Press H.'],whet:['Whetstone','+1 weapon damage for 40 seconds.'],tonic:['Moon Tonic','Six seconds of moonlit invulnerability.']};
+const inv={w:[],eq:0,i:{potion:2,whet:0,tonic:0},bf:0},PP=[],EP=[],SL=[],DR=[];let invOpen=0;
+function wdraw(wp,L){X.save();X.strokeStyle=X.fillStyle=wp.col;X.lineWidth=4;const s=wp.sh;if(s=='sw'||s=='dg')X.fillRect(0,-2,L*(s=='dg'?.55:1),4);else if(s=='sp'||s=='hb'){X.fillRect(0,-1.5,L*1.3,3);X.beginPath();X.moveTo(L*1.3,-6);X.lineTo(L*1.3+14,0);X.lineTo(L*1.3,6);X.fill()}else if(s=='ax'||s=='sc'){X.fillRect(0,-2,L,4);X.beginPath();X.arc(L,0,14,-1.2,1.2);X.fill()}else if(s=='mc'){X.fillRect(0,-2.5,L*.8,5);X.beginPath();X.arc(L*.8,0,11,0,7);X.fill()}else if(s=='wh'){X.beginPath();X.moveTo(0,0);X.quadraticCurveTo(L*.6,-22,L,0);X.stroke()}else if(s=='bw'){X.beginPath();X.arc(8,0,22,-1.3,1.3);X.stroke()}else{X.fillRect(0,-2,L*.9,4);X.beginPath();X.arc(L*.9,0,7,0,7);X.fill()}X.restore()}
+function hitFx(e,wp,dm){const d=e.dead;hitEnemy(e,dm);if(e.dead){if(!d&&wp.f.includes('l'))hero.hp=Math.min(hero.max,hero.hp+1);return}if(wp.f.includes('b'))e.bn=3;if(/[sk]/.test(wp.f)&&e.ty!='guard'&&!(e.aura>0)){e.vx=hero.face*(wp.f.includes('k')?520:380);if(wp.f.includes('s')){e.wc=(e.wc||0)+1;if(e.tm!=null&&e.s=='idle')e.tm=Math.max(e.tm,1)}}}
+function attack(){if(hero.atk||dialog||invOpen)return;const wp=inv.w[inv.eq];if(!wp)return;hero.atk=wp.c;const dm=wp.d+(inv.bf>0?1:0),f=hero.face;
+if(wp.t=='m'){if(wp.f.includes('c')){hero.vx=f*700;hero.dash=.22}SL.push({x:hero.x,y:hero.y,f,r:wp.r,col:wp.col,l:.16,w:wp.f.includes('w')});en.forEach(e=>{if(e.dead)return;const dx=e.x-hero.x;if((wp.f.includes('w')||dx*f>-25)&&Math.abs(dx)<wp.r+(wp.f.includes('c')?30:0)&&Math.abs((e.ty=='shrike'?e.y:e.y+20)-hero.y)<95)hitFx(e,wp,dm)})}
+else for(let i=0;i<wp.n;i++)PP.push({x:hero.x+f*35,y:hero.y-5,vx:f*wp.v,vy:wp.g?-60:(i-(wp.n-1)/2)*70,g:wp.g,dm,wp,col:wp.col,l:1.4,hit:[]});
+burst(hero.x+f*40,hero.y-5,6,wp.col)}
+function efire(e){const q=e.wp,dir=hero.x<e.x?-1:1,dmg=q.d>=5?2:1;if(q.t=='r'){for(let i=0;i<q.n;i++)EP.push({x:e.x+dir*20,y:e.y-30,vx:dir*q.v*.6,vy:q.g?-80:(i-(q.n-1)/2)*50,g:q.g,dm:dmg,col:q.col,l:2.4})}else{SL.push({x:e.x,y:e.y+20,f:dir,r:q.r,col:'#ff6a6a',l:.16,w:0});if(Math.abs(hero.x-e.x)<q.r*.8+40&&Math.abs(hero.y-e.y)<100&&hero.inv<=0)hurt(dmg)}}
+// Weapon identity is its catalogue index. A weapon can exist in the inventory OR on the ground,
+// never as a second inventory copy of the same weapon.
+const weaponId=wp=>WP.indexOf(wp);
+const ownsWeapon=id=>inv.w.some(wp=>weaponId(wp)===Number(id));
+const groundHasWeapon=(id,except=null)=>DR.some(d=>d!==except&&d.on&&d.k==='w'&&Number(d.id)===Number(id));
+function pick(d){
+  if(d.k==='w'){
+    const id=Number(d.id),wp=WP[id];
+    if(!wp){say('This weapon cannot be collected.');return false;}
+    if(ownsWeapon(id)){say('Already carrying '+wp.nm+'. It will not be duplicated.');return false;}
+    if(inv.w.length>=9){say('Your weapon inventory is full. Drop a weapon first.');return false;}
+    inv.w.push(wp);say('Picked up '+wp.nm+'. Press '+inv.w.length+' to equip.');rinv();return true;
+  }
+  if(d.k==='i'&&IT[d.id]){inv.i[d.id]++;say('Found a '+IT[d.id][0]+'.');rinv();return true;}
+  return false;
+}
+function dropWeapon(i){
+  if(!hero||!game||!inv.w[i])return;
+  const wp=inv.w[i],id=weaponId(wp);
+  if(id<0){say('That weapon cannot be dropped.');return;}
+  if(groundHasWeapon(id)){say(wp.nm+' is already on the ground nearby.');return;}
+  const dropX=Math.max(20,Math.min(WD[w].len-20,hero.x+hero.face*92));
+  DR.push({x:dropX,y:Math.min(645,hero.y+24),k:'w',id,on:1,dropped:1});
+  const oldEq=inv.eq;
+  inv.w.splice(i,1);
+  if(!inv.w.length)inv.eq=0;
+  else if(i<oldEq)inv.eq=oldEq-1;
+  else if(i===oldEq)inv.eq=Math.min(i,inv.w.length-1);
+  else inv.eq=oldEq;
+  hero.atk=0;
+  say('Dropped '+wp.nm+'. Walk over it to pick it up again.'+(inv.w.length?'':' You are now unarmed.'));
+  rinv();
+}
+function dropEquippedWeapon(){if(inv.w[inv.eq])dropWeapon(inv.eq);else say('You have no equipped weapon to drop.');}
+function useItem(k){if(!hero||!inv.i[k])return;if(k=='potion'){if(hero.hp>=hero.max){say('Already at full health.');return}hero.hp=Math.min(hero.max,hero.hp+4)}else if(k=='whet')inv.bf=40;else hero.inv=6;inv.i[k]--;say(IT[k][0]+' used.');rinv()}
+function eqp(i){if(inv.w[i]){inv.eq=i;say('Equipped '+inv.w[i].nm);rinv()}}
+function rinv(){let o=document.getElementById('inv');if(!o){o=document.createElement('div');o.id='inv';o.style.cssText='position:fixed;inset:0;z-index:6;background:rgba(7,5,13,.96);color:#f4efe7;overflow:auto;padding:28px;display:none;font-family:Georgia,serif';document.body.appendChild(o)}o.style.display=invOpen?'block':'none';if(!invOpen)return;
+const RC=['#cfd4e0','#8fd0ff','#c08aff','#ffb860'],RN2=['Common','Fine','Rare','Legendary'],sp=w=>w.c<.3?'Very fast':w.c<.5?'Fast':w.c<.8?'Medium':'Slow',FX={b:'Burns',s:'Stuns',p:'Pierces',l:'Life steal on kill',w:'Hits both sides',c:'Charging dash',k:'Heavy knockback'};
+o.innerHTML=`<div style='max-width:960px;margin:auto'><div style='color:#e8c986;letter-spacing:.2em;font-size:13px'>INVENTORY · I TO CLOSE · 1-9 OR CLICK TO EQUIP</div><h2 style='font-weight:400'>Weapons (${inv.w.length}/9)</h2><div style='display:flex;flex-wrap:wrap;gap:10px'>${inv.w.map((w,i)=>`<div style='width:220px;padding:12px;border:1px solid ${i==inv.eq?'#e8c986':'#55475e'};background:#151021'><div style='color:${RC[w.tr]};font-size:15px'>${i+1}. ${w.nm}${i==inv.eq?' · EQUIPPED':''}</div><div style='font-size:11px;color:#a99eb2;margin:4px 0'>${RN2[w.tr]} · ${w.t=='m'?'Melee':'Ranged'}</div><div style='font-size:12px'>DMG ${w.d}${w.n>1?' x'+w.n:''} · ${w.t=='m'?'Reach '+w.r+' · ':''}${sp(w)}</div><div style='font-size:11px;color:#c4bdcc;margin-top:4px'>${[...w.f].map(c=>FX[c]).join(', ')||'No special'}</div><div style='display:flex;gap:6px;margin-top:10px'><button onclick='eqp(${i})' style='flex:1;background:#2a2034;color:#e8c986;border:1px solid #b99a67;padding:6px 8px;cursor:pointer'>Equip</button><button onclick='dropWeapon(${i})' style='flex:1;background:#301b27;color:#f0b2bd;border:1px solid #895263;padding:6px 8px;cursor:pointer'>Drop</button></div></div>`).join('')||`<div style='padding:14px;color:#c4bdcc;border:1px dashed #55475e'>You are carrying no weapons. Find one in the realm.</div>`}</div><h2 style='font-weight:400'>Items</h2><div style='display:flex;flex-wrap:wrap;gap:10px'>${Object.keys(IT).map(k=>`<div style='width:210px;padding:12px;border:1px solid #55475e;background:#151021'><b>${IT[k][0]}</b> x${inv.i[k]}<div style='font-size:11px;color:#c4bdcc;margin:4px 0 8px'>${IT[k][1]}</div><button onclick='useItem(${JSON.stringify(k)})' style='background:#2a2034;color:#e8c986;border:1px solid #b99a67;padding:6px 14px;cursor:pointer'>Use</button></div>`).join('')}<div style='width:210px;padding:12px;border:1px solid #55475e;background:#151021'><b>Moon Shards</b> ${shards}/3<div style='font-size:11px;color:#c4bdcc;margin-top:4px'>Fragments of a grieving king's heart.</div></div></div><div style='margin:18px 0;color:#a99eb2;font-size:12px'>Drop an item here or press G during gameplay to drop your equipped weapon. Walk over a dropped weapon to pick it up.</div></div>`}
+addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(!game&&!invOpen)return;if(k=='tab'){e.preventDefault();if(!invOpen&&!dialog&&inv.w.length)eqp((inv.eq+1)%inv.w.length);return}if(k=='i'||(k=='escape'&&invOpen)){if(!dialog){invOpen=!invOpen;rinv()}return}if(k=='g'&&!invOpen&&!dialog){dropEquippedWeapon();return}if(k=='h')useItem('potion');if(/^[1-9]$/.test(k))eqp(+k-1)});
+const _bg=begin;begin=function(){inv.w=[WP[{knight:0,wizard:5,horseman:6}[choice]]];inv.eq=0;inv.i={potion:2,whet:0,tonic:0};inv.bf=0;_bg()};
+const _ld3=load;load=function(i){_ld3(i);PP.length=EP.length=SL.length=DR.length=0;en.forEach(e=>{if(e.ty=='cand')e.wp=WP[23];else if(e.ty=='guard')e.wp=WP[22];else if(e.kind==3)e.wp=WP[24];else if(!e.ty){const p=WP.filter(x=>x.tr<=i);e.wp=p[Math.random()*p.length|0]}if(e.wp){e.wc=1+Math.random()*2;e.ww=0}});const g=plats.filter(p=>p[1]==650),pool=WP.map((x,j)=>j).filter(j=>WP[j].tr==i&&!ownsWeapon(j));[1,3].forEach(k=>{const p=g[Math.min(k,g.length-1)];const available=pool.filter(id=>!ownsWeapon(id)&&!groundHasWeapon(id));if(p&&available.length){const id=available[Math.random()*available.length|0];DR.push({x:p[0]+p[2]/2,y:620,k:'w',id,on:1});}});if(g[2])DR.push({x:g[2][0]+300,y:620,k:'i',id:'potion',on:1})};
+const _he4=hitEnemy;hitEnemy=function(e,dm){const d=e.dead;_he4(e,dm);if(e.dead&&!d){const id=e.wp?weaponId(e.wp):-1,canDrop=id>=0&&!ownsWeapon(id)&&!groundHasWeapon(id);if(canDrop&&Math.random()<(e.ty=='cand'||e.ty=='guard'||e.kind==3?1:.5))DR.push({x:e.x,y:e.ty=='shrike'?e.y:620,k:'w',id,on:1});else if(Math.random()<.2)DR.push({x:e.x,y:620,k:'i',id:'potion',on:1})}};
+const _up5=update;update=function(dt){if(invOpen)return;_up5(dt);if(!game||fin||!hero||dialog)return;inv.bf=Math.max(0,inv.bf-dt);
+for(const e of en){if(e.dead)continue;if(e.bn>0){e.bn-=dt;e.bt=(e.bt||0)+dt;if(e.bt>.8){e.bt=0;hitEnemy(e,1);e.vx=0;burst(e.x,e.y-30,5,'#ff8a4a')}}if(!e.wp||e.ty=='guard')continue;if(e.ww>0){e.ww-=dt;if(e.ww<=0)efire(e)}else{e.wc-=dt;const dd=Math.abs(hero.x-e.x);if(e.wc<=0&&dd<(e.wp.t=='r'?520:e.wp.r*.8+30)&&Math.abs(hero.y-e.y)<140){e.ww=.45/DIFFICULTIES[difficulty].enemyRate;e.wc=(e.wp.c*2+1)/DIFFICULTIES[difficulty].enemyRate}}}
+for(const p of PP){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.l-=dt;for(const e of en){if(e.dead||p.hit.includes(e))continue;const ey=e.ty=='shrike'?e.y:e.ty=='hound'?626:e.y+10;if(Math.abs(p.x-e.x)<(e.bs?60:40)&&Math.abs(p.y-ey)<60){p.hit.push(e);hitFx(e,p.wp,p.dm);if(!p.wp.f.includes('p')){p.l=0;break}}}}
+for(const p of EP){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.l-=dt;if(hero.inv<=0&&Math.abs(p.x-hero.x)<22&&Math.abs(p.y-hero.y)<44){hurt(p.dm);p.l=0}}
+for(const s of SL)s.l-=dt;for(const d of DR)if(d.on){const near=Math.abs(d.x-hero.x)<55&&Math.abs(d.y-hero.y)<90;if(near&&!d.blocked){if(pick(d))d.on=0;else d.blocked=1}else if(!near)d.blocked=0}
+for(const a of [PP,EP,SL])for(let i=a.length-1;i>=0;i--)if(a[i].l<=0)a.splice(i,1)};
+const _dw5=drawWorld;drawWorld=function(D){_dw5(D);for(const p of PP.concat(EP)){X.save();X.translate(p.x,p.y);X.rotate(Math.atan2(p.vy,p.vx));X.fillStyle=p.col;X.fillRect(-12,-2,24,4);X.restore();glow(p.x,p.y,24,p.col,.7)}for(const s of SL){X.save();X.globalAlpha=Math.max(0,s.l/.16);X.strokeStyle=s.col;X.lineWidth=6;X.beginPath();X.arc(s.x+s.f*20,s.y,s.r*.7,s.w?0:s.f>0?-1:Math.PI-1,s.w?7:s.f>0?1:Math.PI+1);X.stroke();X.restore()}
+for(const d of DR){if(!d.on)continue;const y=d.y-24+Math.sin(t*3+d.x)*5,c=d.k=='w'?['#cfd4e0','#8fd0ff','#c08aff','#ffb860'][WP[d.id].tr]:'#ff7a8a';glow(d.x,y,44,c,.8);X.save();X.translate(d.x,y);X.rotate(-.8);if(d.k=='w')wdraw(WP[d.id],26);else{X.fillStyle=c;X.beginPath();X.arc(0,0,8,0,7);X.fill()}X.restore()}};
+let mouseAim={sx:0,sy:0,wx:0,wy:0,seen:false};
+let chargeState=null;
+const MAX_MOUSE_CHARGE=1.25;
+const _pl2=player;player=function(){
+  _pl2();const wp=inv.w[inv.eq];if(!wp)return;X.save();
+  if(wp.t==='r'&&mouseAim.seen){
+    const a=Math.atan2(mouseAim.wy-(hero.y-5),mouseAim.wx-hero.x);
+    X.translate(hero.x+Math.cos(a)*23,hero.y-5+Math.sin(a)*9);X.rotate(a);
+  }else{
+    X.translate(hero.x,hero.y);X.scale(hero.face,1);X.translate(26,6);
+    const totalAtk=wp.c*(hero.lastAttackCharge>0?1.28+hero.lastAttackCharge*.42:1);const swing=1-hero.atk/totalAtk;X.rotate(hero.atk>0&&wp.t=='m'?-1.4+swing*2.3:-.6);
+  }
+  wdraw(wp,46);X.restore()
+};
+const _ew=enemy;enemy=function(e){_ew(e);if(e.wp&&!e.ty&&!e.dead){const f=hero.x<e.x?-1:1;X.save();X.translate(e.x+f*20,e.y-30);X.scale(f,1);X.rotate(e.ww>0?-1.9:-.5);wdraw(e.wp,34);if(e.ww>0)glow(0,0,40,'rgba(255,80,60,.9)',.8);X.restore()}};
+const _fr4=frame;frame=function(){_fr4();if(!hero||!inv.w[inv.eq])return;const wp=inv.w[inv.eq];hud.innerHTML+=`<br><span style='font-size:11px;color:#e8c986'>⚔ ${wp.nm}${inv.bf>0?' (+1)':''} · I: inventory · H: potion x${inv.i.potion}</span>`};
+document.getElementById('help').innerHTML+='<br>I: inventory · 1-9/Tab: weapon · H: potion';
+/* detailed natural-material rendering and animation pass */
+const VPALETTES=[
+  {soil:'#40333a',deep:'#1b1723',top:'#74604b',moss:'#68704b',stone:'#7b695e',glow:'#d8ad76'},
+  {soil:'#243c35',deep:'#101e1d',top:'#49634a',moss:'#76945b',stone:'#55736a',glow:'#b4d98a'},
+  {soil:'#3b414e',deep:'#171c2a',top:'#9298a7',moss:'#69777e',stone:'#8993a7',glow:'#c7e4f0'},
+  {soil:'#382638',deep:'#160d1b',top:'#754252',moss:'#8e5368',stone:'#76516b',glow:'#ed9bd4'}
+];
+function vSeed(seed){let s=(Math.abs(seed)|0)+1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+const VTEXT=[];
+function vTexture(d){
+  if(VTEXT[d])return VTEXT[d];
+  const p=VPALETTES[d],c=mk(640,320),g=c.getContext('2d'),r=vSeed(911+d*971);
+  const bg=g.createLinearGradient(0,0,0,320);bg.addColorStop(0,p.soil);bg.addColorStop(.55,p.deep);bg.addColorStop(1,'#09080f');g.fillStyle=bg;g.fillRect(0,0,640,320);
+  for(let i=0;i<5200;i++){
+    const x=r()*640,y=r()*320,rad=.3+r()*1.7;
+    g.globalAlpha=.025+r()*.11;g.fillStyle=r()>.5?'#f1dfc7':'#05040a';g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.fill();
+  }
+  for(let i=0;i<95;i++){
+    const x=r()*640,y=r()*320,rx=3+r()*17,ry=1.5+r()*7;
+    g.globalAlpha=.035+r()*.09;g.fillStyle=d<2?(r()>.5?p.moss:p.stone):p.stone;
+    g.beginPath();g.ellipse(x,y,rx,ry,r()*Math.PI,0,Math.PI*2);g.fill();
+    if(d>=2){g.globalAlpha=.12;g.strokeStyle='#d7d9e3';g.lineWidth=.5;g.beginPath();g.moveTo(x-rx*.5,y);g.lineTo(x+rx*.6,y-ry*.2);g.stroke()}
+  }
+  g.globalAlpha=1;VTEXT[d]=X.createPattern(c,'repeat');return VTEXT[d];
+}
+function vHash(a,b){let n=Math.imul((a|0)^0x45d9f3b,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296+b*0.000001}
+function realPlats(D){
+  const d=D.d,pal=VPALETTES[d],pattern=vTexture(d);
+  for(const p of plats){
+    const x=p[0],y=p[1],pw=p[2],h=y>600?520:100;
+    if(x>cam+W+60||x+pw<cam-60)continue;
+    X.save();
+    const edge=X.createLinearGradient(0,y,0,y+h);edge.addColorStop(0,pal.top);edge.addColorStop(.08,pal.soil);edge.addColorStop(.5,pal.deep);edge.addColorStop(1,'#08070d');
+    X.fillStyle=edge;X.fillRect(x,y+2,pw,h);
+    X.save();X.beginPath();X.rect(x,y+3,pw,h);X.clip();X.globalAlpha=.88;X.fillStyle=pattern;X.fillRect(x,y+3,pw,h);X.globalAlpha=1;
+    const side=X.createLinearGradient(x,y,x+pw,y);side.addColorStop(0,'rgba(0,0,0,.45)');side.addColorStop(.18,'rgba(255,255,255,.025)');side.addColorStop(.52,'rgba(255,255,255,.06)');side.addColorStop(1,'rgba(0,0,0,.42)');X.fillStyle=side;X.fillRect(x,y+3,pw,h);
+    // Natural rock strata and hairline fissures instead of a tiled rectangular face.
+    const count=Math.max(4,Math.floor(pw/85));
+    for(let i=0;i<count;i++){
+      const seed=vSeed((x|0)*13+(i+1)*719+d*991),sx=x+20+seed()*Math.max(1,pw-40),sy=y+28+seed()*Math.max(1,h-70),len=18+seed()*70;
+      X.globalAlpha=.12+seed()*.12;X.strokeStyle=i%2?'#d4c2a5':'#07060c';X.lineWidth=.7+seed()*1.1;X.beginPath();X.moveTo(sx,sy);X.quadraticCurveTo(sx+len*.35,sy-5+seed()*12,sx+len,sy+seed()*9);X.stroke();
+      if(i%2===0){X.globalAlpha=.12;X.fillStyle=d<2?pal.moss:pal.stone;X.beginPath();X.ellipse(sx+len*.35,sy+8,3+seed()*5,1+seed()*2,seed(),0,Math.PI*2);X.fill()}
+    }
+    X.globalAlpha=1;X.restore();
+    // A broken, irregular lip catches moonlight along the walkable edge.
+    X.strokeStyle=d<2?'rgba(170,190,126,.5)':'rgba(205,211,224,.42)';X.lineWidth=2;X.beginPath();
+    X.moveTo(x,y+2);
+    for(let xx=x;xx<x+pw;xx+=12){const n=vHash((xx/12|0)+x,d);X.lineTo(xx+12,y+1+(n-.5)*4)}
+    X.stroke();
+    X.strokeStyle='rgba(255,239,207,.26)';X.lineWidth=1;X.beginPath();X.moveTo(x,y+1);X.lineTo(x+pw,y+1);X.stroke();
+    // Individual moss, grass, ice and crystal details are anchored to world coordinates.
+    const blades=Math.floor(pw/28);
+    for(let i=0;i<blades;i++){
+      const sx=x+12+(i*31%Math.max(20,pw-24)),q=vHash((x|0)+i*17,d+1);
+      if(d<2){X.strokeStyle=q>.5?'rgba(138,167,94,.68)':'rgba(80,126,78,.72)';X.lineWidth=1.1;X.beginPath();X.moveTo(sx,y+3);X.quadraticCurveTo(sx-3,y-3-q*5,sx-2-q*3,y-6-q*8);X.moveTo(sx,y+3);X.quadraticCurveTo(sx+3,y-2-q*4,sx+5+q*3,y-5-q*7);X.stroke()}
+      else if(d===2){X.fillStyle='rgba(193,213,229,.48)';X.beginPath();X.moveTo(sx,y+2);X.lineTo(sx+2+q*3,y-5-q*7);X.lineTo(sx+5+q*4,y+2);X.fill()}
+      else{X.fillStyle='rgba(191,96,151,.42)';X.beginPath();X.ellipse(sx,y-1,2+q*2,1.2,0,0,Math.PI*2);X.fill()}
+    }
+    X.restore();
+  }
+}
+
+function tree(x,y,s){
+  const r=vSeed((x|0)*37+Math.round(s*1000)),D=WD[w],forest=D&&D.d===1;
+  X.save();X.translate(x,y);X.scale(s,s);
+  X.fillStyle='rgba(0,0,0,.28)';X.beginPath();X.ellipse(0,6,64,13,0,0,Math.PI*2);X.fill();
+  // A tapering trunk with exposed roots and irregular bark grooves.
+  let bark=X.createLinearGradient(-25,0,28,0);bark.addColorStop(0,'#100f17');bark.addColorStop(.3,forest?'#3b3c32':'#30232b');bark.addColorStop(.62,'#514039');bark.addColorStop(1,'#17141d');
+  X.fillStyle=bark;X.beginPath();X.moveTo(-9,8);X.quadraticCurveTo(-20,-38,-12,-92);X.quadraticCurveTo(-10,-132,-2,-170);X.quadraticCurveTo(4,-124,8,-91);X.quadraticCurveTo(16,-44,10,8);X.quadraticCurveTo(24,15,37,25);X.quadraticCurveTo(17,18,3,14);X.quadraticCurveTo(-13,25,-36,24);X.quadraticCurveTo(-21,10,-9,8);X.fill();
+  X.strokeStyle='rgba(172,135,111,.23)';X.lineWidth=2;for(let i=0;i<5;i++){const xx=-8+i*4;X.beginPath();X.moveTo(xx,0);X.bezierCurveTo(xx-6,-45,xx+5,-83,xx+((i%2)*5-2),-141-r()*12);X.stroke()}
+  X.strokeStyle='#211a25';X.lineWidth=10;X.lineCap='round';X.beginPath();X.moveTo(-2,-82);X.quadraticCurveTo(-42,-120,-57,-153);X.moveTo(3,-108);X.quadraticCurveTo(37,-136,52,-164);X.moveTo(-3,-135);X.quadraticCurveTo(-28,-157,-32,-182);X.stroke();
+  const leafCols=forest?['#1d382e','#294735','#3b563b','#50633f']:['#202431','#2e303c','#393344','#474050'];
+  for(let i=0;i<17;i++){
+    const cx=(r()-.5)*112,cy=-118-r()*86,rx=22+r()*30,ry=20+r()*33;
+    const shade=X.createRadialGradient(cx-rx*.3,cy-ry*.3,2,cx,cy,Math.max(rx,ry));shade.addColorStop(0,leafCols[2]);shade.addColorStop(.52,leafCols[i%leafCols.length]);shade.addColorStop(1,'#11121a');
+    X.fillStyle=shade;X.beginPath();X.ellipse(cx,cy,rx,ry,(r()-.5)*.5,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(190,190,160,.10)';X.lineWidth=1;X.beginPath();X.moveTo(cx-rx*.45,cy+ry*.12);X.quadraticCurveTo(cx,cy-ry*.15,cx+rx*.45,cy-ry*.38);X.stroke();
+  }
+  // Fine twig silhouettes and occasional moonlit leaves.
+  X.strokeStyle=forest?'rgba(93,130,85,.7)':'rgba(130,110,143,.45)';X.lineWidth=1.4;X.beginPath();
+  for(let i=0;i<10;i++){const xx=(r()-.5)*110,yy=-120-r()*70;X.moveTo(xx,yy+24);X.quadraticCurveTo(xx+(r()-.5)*20,yy,xx+(r()-.5)*32,yy-19)}X.stroke();
+  for(let i=0;i<22;i++){const xx=(r()-.5)*118,yy=-120-r()*92;X.fillStyle=i%4===0?'rgba(187,206,142,.48)':'rgba(143,153,133,.25)';X.beginPath();X.ellipse(xx,yy,2.2,4.5,r()*.8,0,Math.PI*2);X.fill()}
+  X.restore();
+}
+function house(x,y){
+  X.save();X.translate(x,y);X.fillStyle='rgba(0,0,0,.36)';X.beginPath();X.ellipse(48,78,74,13,0,0,Math.PI*2);X.fill();
+  const wall=X.createLinearGradient(0,0,92,80);wall.addColorStop(0,'#7c6250');wall.addColorStop(.42,'#51404a');wall.addColorStop(1,'#251d2a');
+  X.fillStyle=wall;X.beginPath();X.moveTo(3,4);X.lineTo(82,0);X.lineTo(93,12);X.lineTo(89,76);X.lineTo(8,78);X.lineTo(0,18);X.closePath();X.fill();
+  // Plaster wear and timber framing.
+  X.strokeStyle='rgba(20,13,19,.8)';X.lineWidth=7;X.beginPath();X.moveTo(8,2);X.lineTo(10,76);X.moveTo(82,2);X.lineTo(84,76);X.moveTo(7,23);X.lineTo(87,18);X.stroke();
+  X.strokeStyle='rgba(185,150,111,.36)';X.lineWidth=2;X.beginPath();X.moveTo(18,32);X.quadraticCurveTo(30,37,43,31);X.moveTo(55,56);X.quadraticCurveTo(70,49,78,56);X.stroke();
+  // Deep, layered roof with individual slate courses.
+  const roof=X.createLinearGradient(0,-62,0,12);roof.addColorStop(0,'#443343');roof.addColorStop(.55,'#302431');roof.addColorStop(1,'#17131d');X.fillStyle=roof;X.beginPath();X.moveTo(-15,8);X.quadraticCurveTo(15,-25,46,-61);X.quadraticCurveTo(75,-29,105,6);X.lineTo(91,17);X.lineTo(45,-44);X.lineTo(0,18);X.closePath();X.fill();
+  X.strokeStyle='rgba(185,154,135,.25)';X.lineWidth=1.4;for(let i=0;i<5;i++){const yy=-34+i*9;X.beginPath();X.moveTo(14-i*3,yy);X.quadraticCurveTo(44,yy-7,78+i*3,yy+2);X.stroke()}
+  // Arched window openings, leaded glass, and candlelight.
+  for(const wx of [19,62]){X.fillStyle='#120e18';X.beginPath();X.roundRect(wx,29,15,22,7);X.fill();const wg=X.createRadialGradient(wx+7,36,1,wx+7,39,16);wg.addColorStop(0,'#ffe7a0');wg.addColorStop(.5,'#b98249');wg.addColorStop(1,'#583644');X.fillStyle=wg;X.beginPath();X.roundRect(wx+2,32,11,16,5);X.fill();X.strokeStyle='rgba(30,18,22,.85)';X.lineWidth=1.5;X.beginPath();X.moveTo(wx+7,32);X.lineTo(wx+7,48);X.moveTo(wx+2,40);X.lineTo(wx+13,40);X.stroke();glow(wx+7,39,34,'rgba(245,174,91,.5)',.28)}
+  X.fillStyle='#171019';X.beginPath();X.roundRect(38,43,19,34,8);X.fill();X.strokeStyle='#86654a';X.lineWidth=2;X.stroke();X.fillStyle='#d2a65d';X.beginPath();X.arc(52,59,1.7,0,Math.PI*2);X.fill();
+  // Chimney, chipped stones, and a little drifting smoke.
+  X.fillStyle='#40303a';X.fillRect(68,-37,13,27);X.fillStyle='#78616a';X.fillRect(66,-39,17,4);
+  for(let i=0;i<9;i++){const xx=5+(i*23)%83,yy=60+(i%3)*4;X.fillStyle='rgba(190,159,130,.16)';X.beginPath();X.ellipse(xx,yy,3,1.4,0,0,Math.PI*2);X.fill()}
+  const sm=Math.sin(t*.8+x)*3;X.strokeStyle='rgba(170,160,180,.12)';X.lineWidth=3;X.beginPath();X.moveTo(75,-42);X.quadraticCurveTo(69+sm,-53,78,-61);X.stroke();
+  X.restore();
+}
+function castle(x,y,s){
+  X.save();X.translate(x,y);X.scale(s,s);
+  const stone=X.createLinearGradient(0,40,0,250);stone.addColorStop(0,'#6b5268');stone.addColorStop(.38,'#3c293d');stone.addColorStop(1,'#17121f');
+  X.fillStyle='rgba(0,0,0,.42)';X.beginPath();X.ellipse(175,218,210,24,0,0,Math.PI*2);X.fill();
+  X.fillStyle=stone;X.beginPath();X.moveTo(20,91);X.quadraticCurveTo(90,71,150,82);X.lineTo(342,80);X.lineTo(353,213);X.quadraticCurveTo(190,229,12,211);X.closePath();X.fill();
+  // Crenellated towers with tapered crowns and arched windows.
+  for(let i=0;i<4;i++){
+    const tx=i*100-8,th=i===2?206:180;
+    X.fillStyle=stone;X.beginPath();X.moveTo(tx,th);X.lineTo(tx+5,40);X.quadraticCurveTo(tx+28,28,tx+59,42);X.lineTo(tx+65,th);X.closePath();X.fill();
+    X.fillStyle='#211629';X.beginPath();X.moveTo(tx-7,44);X.lineTo(tx+28,-8-(i%2)*12);X.lineTo(tx+72,44);X.closePath();X.fill();
+    X.strokeStyle='rgba(198,156,170,.22)';X.lineWidth=2;X.beginPath();X.moveTo(tx+7,49);X.lineTo(tx+13,th-8);X.moveTo(tx+57,49);X.lineTo(tx+52,th-8);X.stroke();
+    for(let wy=80;wy<th-25;wy+=45){X.fillStyle='#100d18';X.beginPath();X.roundRect(tx+24,wy,16,26,8);X.fill();X.fillStyle='rgba(232,148,115,.8)';X.fillRect(tx+29,wy+13,6,8);glow(tx+32,wy+12,24,'rgba(224,105,112,.55)',.25)}
+    X.fillStyle='#8b6b7b';for(let j=0;j<4;j++){X.fillRect(tx+4+j*16,th-12,9,14)}
+  }
+  // Stones, buttresses, gatehouse arch and portcullis.
+  X.strokeStyle='rgba(194,154,164,.2)';X.lineWidth=1;for(let yy=108;yy<210;yy+=18){X.beginPath();X.moveTo(20+(yy%3)*6,yy);X.lineTo(344,yy-2);X.stroke();for(let xx=38+(yy%2)*22;xx<340;xx+=51){X.beginPath();X.moveTo(xx,yy-8);X.lineTo(xx-2,yy+7);X.stroke()}}
+  X.fillStyle='#130e19';X.beginPath();X.moveTo(143,214);X.lineTo(143,150);X.quadraticCurveTo(176,105,209,150);X.lineTo(209,214);X.closePath();X.fill();
+  X.strokeStyle='#8e657c';X.lineWidth=5;X.beginPath();X.moveTo(143,214);X.lineTo(143,151);X.quadraticCurveTo(176,105,209,151);X.lineTo(209,214);X.stroke();
+  X.strokeStyle='rgba(190,164,190,.35)';X.lineWidth=2;for(let i=0;i<7;i++){X.beginPath();X.moveTo(149+i*9,156);X.lineTo(149+i*9,211);X.stroke()}
+  X.restore();
+}
+
+function drawGroundAccents(D){
+  const d=D.d,step=d===1?190: d===2?310:260,start=Math.floor((cam-180)/step)*step;
+  for(let x=start;x<cam+W+220;x+=step){
+    const r=vSeed((x|0)*23+d*701);
+    if(d===1){
+      // fern fronds and tiny luminous fungi along the forest floor
+      X.save();X.translate(x+35,648);X.strokeStyle='rgba(93,130,87,.72)';X.lineWidth=2;for(let q=0;q<5;q++){const a=-1.6+q*.36;X.beginPath();X.moveTo(0,0);X.quadraticCurveTo(Math.cos(a)*15,-17,Math.cos(a)*30,-28-r()*7);X.stroke();X.fillStyle='rgba(94,139,83,.46)';X.beginPath();X.ellipse(Math.cos(a)*22,-25-r()*5,8,2,a,0,Math.PI*2);X.fill()}X.restore();
+      if(r()>.5){X.fillStyle='#b6c6a0';X.beginPath();X.ellipse(x+88,641,4,2,0,0,Math.PI*2);X.fill();glow(x+88,640,30,'rgba(133,208,158,.6)',.28)}
+    }else if(d===2){
+      // Fallen masonry and cold crystal splinters break up the ruin silhouettes.
+      X.fillStyle='rgba(11,14,24,.85)';X.beginPath();X.moveTo(x,649);X.lineTo(x+14,630+r()*8);X.lineTo(x+33,638);X.lineTo(x+49,624+r()*8);X.lineTo(x+68,650);X.closePath();X.fill();X.strokeStyle='rgba(170,187,211,.22)';X.lineWidth=1.5;X.stroke();
+      X.fillStyle='rgba(191,218,235,.48)';X.beginPath();X.moveTo(x+58,646);X.lineTo(x+63,625);X.lineTo(x+70,646);X.fill();
+    }else if(d===3){
+      // Low braziers and embers add depth to the castle approach.
+      X.fillStyle='#231925';X.beginPath();X.moveTo(x+8,650);X.lineTo(x+14,616);X.lineTo(x+32,616);X.lineTo(x+39,650);X.closePath();X.fill();X.strokeStyle='#73516c';X.lineWidth=2;X.stroke();
+      X.fillStyle='#b86c8f';X.beginPath();X.ellipse(x+23,614,12,5,0,0,Math.PI*2);X.fill();glow(x+23,603,68,'rgba(224,94,153,.65)',.36);
+      X.fillStyle='rgba(255,181,131,.62)';X.beginPath();X.ellipse(x+23,604+Math.sin(t*7+x)*2,3,7,0,0,Math.PI*2);X.fill();
+    }else{
+      // Roadside stones, weed clusters and lantern glimmers in the Vale.
+      X.fillStyle='rgba(37,31,42,.8)';X.beginPath();X.ellipse(x+50,646,18+r()*8,5,0,0,Math.PI*2);X.fill();
+      X.strokeStyle='rgba(116,135,89,.5)';X.lineWidth=1.4;X.beginPath();for(let j=0;j<4;j++){const px=x+12+j*8;X.moveTo(px,649);X.quadraticCurveTo(px-3,637-r()*4,px-5,633-r()*8)}X.stroke();
+    }
+  }
+}
+
+// Refined weapon materials and silhouettes. Every weapon still comes exclusively from inventory.
+wdraw=function(wp,L){
+  X.save();X.lineCap='round';X.lineJoin='round';
+  const metal=X.createLinearGradient(0,-8,0,8);metal.addColorStop(0,'#fff2d0');metal.addColorStop(.22,wp.col);metal.addColorStop(.52,'#777987');metal.addColorStop(.78,wp.col);metal.addColorStop(1,'#27232f');
+  const wood=X.createLinearGradient(0,-4,0,5);wood.addColorStop(0,'#b58a5e');wood.addColorStop(.45,'#5b3d2e');wood.addColorStop(1,'#241a19');
+  const grip=()=>{X.strokeStyle='#3a2722';X.lineWidth=7;X.beginPath();X.moveTo(-17,0);X.lineTo(1,0);X.stroke();X.strokeStyle='#b88d55';X.lineWidth=1.4;for(let i=-14;i<0;i+=5){X.beginPath();X.moveTo(i,-3);X.lineTo(i+5,3);X.stroke()}X.fillStyle='#d1b16d';X.beginPath();X.arc(-19,0,4,0,Math.PI*2);X.fill()};
+  const blade=(len,wide)=>{X.beginPath();X.moveTo(0,-wide);X.lineTo(len*.72,-wide*.7);X.lineTo(len,0);X.lineTo(len*.72,wide*.7);X.lineTo(0,wide);X.closePath();X.fillStyle=metal;X.fill();X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=1;X.beginPath();X.moveTo(3,-wide*.55);X.lineTo(len*.78,0);X.stroke();X.strokeStyle='rgba(20,18,28,.65)';X.beginPath();X.moveTo(4,wide*.62);X.lineTo(len*.72,wide*.45);X.stroke()};
+  if(wp.sh==='sw'||wp.sh==='dg'){
+    grip();X.fillStyle='#b79558';X.beginPath();X.moveTo(-2,-10);X.quadraticCurveTo(7,-8,13,-3);X.lineTo(13,3);X.quadraticCurveTo(7,8,-2,10);X.closePath();X.fill();blade(L*(wp.sh==='dg'?.68:1),wp.sh==='dg'?3.2:5.2);
+    X.fillStyle='rgba(255,255,255,.28)';X.fillRect(15,-1,Math.max(2,L*.45),.8);
+  }else if(wp.sh==='sp'||wp.sh==='hb'){
+    X.strokeStyle=wood;X.lineWidth=5;X.beginPath();X.moveTo(-14,0);X.lineTo(L*1.12,0);X.stroke();X.strokeStyle='rgba(239,204,143,.55)';X.lineWidth=1;X.beginPath();X.moveTo(-8,-1);X.lineTo(L, -1);X.stroke();
+    X.fillStyle=metal;X.beginPath();X.moveTo(L*.88,-3);X.lineTo(L*1.25,0);X.lineTo(L*.88,3);X.lineTo(L*.98,0);X.closePath();X.fill();
+    if(wp.sh==='hb'){X.beginPath();X.moveTo(L*.78,0);X.quadraticCurveTo(L*.8,-19,L*1.08,-18);X.lineTo(L*1.2,-9);X.lineTo(L*.94,-5);X.closePath();X.fill();}
+    X.fillStyle='#c49b59';X.fillRect(L*.82,-4,5,8);
+  }else if(wp.sh==='ax'){
+    X.strokeStyle=wood;X.lineWidth=7;X.beginPath();X.moveTo(-14,0);X.lineTo(L+3,0);X.stroke();X.fillStyle=metal;X.beginPath();X.moveTo(L-7,-2);X.quadraticCurveTo(L+2,-21,L+27,-17);X.quadraticCurveTo(L+20,0,L+27,17);X.quadraticCurveTo(L+1,18,L-7,2);X.closePath();X.fill();X.strokeStyle='rgba(255,255,255,.5)';X.lineWidth=1.4;X.beginPath();X.moveTo(L+22,-13);X.quadraticCurveTo(L+12,0,L+22,13);X.stroke();
+  }else if(wp.sh==='sc'){
+    X.strokeStyle=wood;X.lineWidth=6;X.beginPath();X.moveTo(-14,0);X.lineTo(L,0);X.stroke();X.strokeStyle=metal;X.lineWidth=6;X.beginPath();X.moveTo(L-2,0);X.quadraticCurveTo(L+18,-25,L+40,-17);X.quadraticCurveTo(L+20,-4,L+7,8);X.stroke();X.strokeStyle='rgba(255,255,255,.6)';X.lineWidth=1.3;X.beginPath();X.moveTo(L+1,-2);X.quadraticCurveTo(L+21,-22,L+36,-16);X.stroke();
+  }else if(wp.sh==='mc'){
+    X.strokeStyle=wood;X.lineWidth=7;X.beginPath();X.moveTo(-14,0);X.lineTo(L,0);X.stroke();X.fillStyle=metal;X.beginPath();X.roundRect(L-5,-10,24,20,5);X.fill();X.strokeStyle='rgba(255,255,255,.45)';X.lineWidth=1.5;for(let i=0;i<3;i++){X.beginPath();X.moveTo(L+1+i*6,-8);X.lineTo(L+1+i*6,8);X.stroke()}
+  }else if(wp.sh==='wh'){
+    grip();X.strokeStyle=wp.col;X.lineWidth=3;X.beginPath();X.moveTo(0,0);X.bezierCurveTo(L*.3,-24,L*.7,23,L,Math.sin(t*8)*12);X.stroke();X.strokeStyle='rgba(255,240,200,.55)';X.lineWidth=1;X.beginPath();X.moveTo(1,-1);X.bezierCurveTo(L*.3,-25,L*.7,22,L,Math.sin(t*8)*12-1);X.stroke();
+  }else if(wp.sh==='bw'){
+    X.strokeStyle=wood;X.lineWidth=5;X.beginPath();X.moveTo(9,-28);X.quadraticCurveTo(L*.85,0,9,28);X.stroke();X.strokeStyle='#ded3c0';X.lineWidth=1.1;X.beginPath();X.moveTo(9,-28);X.lineTo(9,28);X.stroke();X.strokeStyle='rgba(255,255,255,.45)';X.lineWidth=1;X.beginPath();X.moveTo(10,-22);X.quadraticCurveTo(22,0,10,22);X.stroke();
+  }else{
+    // Wands, staves and magical rods.
+    X.strokeStyle=wood;X.lineWidth=6;X.beginPath();X.moveTo(-12,0);X.quadraticCurveTo(L*.5,-3,L,0);X.stroke();X.strokeStyle='#c3a2d5';X.lineWidth=1.2;X.beginPath();X.moveTo(0,-2);X.lineTo(L*.8,-2);X.stroke();X.fillStyle=metal;X.beginPath();X.arc(L,0,7,0,Math.PI*2);X.fill();X.fillStyle=wp.col;X.beginPath();X.arc(L,0,4,0,Math.PI*2);X.fill();glow(L,0,28,wp.col,.65);
+  }
+  X.restore();
+};
+
+function playerFineDetails(){
+  if(!hero)return;const k=CH[choice].kind,move=hero.ground&&Math.abs(hero.vx)>20,phase=hero.walk,breath=Math.sin(t*2.15)*.8,sw=move?Math.sin(phase)*7:Math.sin(t*1.3)*.8;
+  X.save();X.translate(hero.x,hero.y);X.scale(hero.face,1);
+  // articulated knee, boot and glove details follow the existing stride animation.
+  for(const side of [-1,1]){
+    const fx=side*6+side*(move?Math.sin(phase)*9:0);
+    X.fillStyle=k===0?'#717b8b':k===1?'#4e3b67':'#5a4938';X.beginPath();X.ellipse(fx,31+breath,7,8,.12,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(235,220,190,.46)';X.lineWidth=1.2;X.beginPath();X.moveTo(fx-4,31);X.quadraticCurveTo(fx,27,fx+4,31);X.stroke();
+    X.strokeStyle='rgba(206,178,139,.38)';X.lineWidth=1;X.beginPath();X.moveTo(fx-5,49);X.lineTo(fx+5,49);X.stroke();
+  }
+  // Tiny folds and stitching make the robe, tunic and cloak read as fabric.
+  X.lineCap='round';
+  if(k===0){
+    X.strokeStyle='rgba(232,235,241,.62)';X.lineWidth=1.5;X.beginPath();X.moveTo(-16,-17);X.quadraticCurveTo(-8,-21,0,-17);X.quadraticCurveTo(9,-20,16,-16);X.stroke();
+    X.strokeStyle='rgba(28,31,43,.8)';X.lineWidth=2;X.beginPath();X.moveTo(-12,-8);X.lineTo(-7,12);X.moveTo(12,-8);X.lineTo(7,12);X.stroke();
+    X.fillStyle='#b89a62';X.beginPath();X.moveTo(0,-10);X.lineTo(5,-5);X.lineTo(0,2);X.lineTo(-5,-5);X.closePath();X.fill();X.fillStyle='#ead9a8';X.beginPath();X.arc(0,-5,1.5,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(245,245,255,.5)';X.lineWidth=1.4;X.beginPath();X.arc(0,-44,17,Math.PI*1.05,Math.PI*1.95);X.stroke();
+    for(const x of [-14,14]){X.fillStyle='#d6bd83';X.beginPath();X.arc(x,-15,1.5,0,Math.PI*2);X.fill()}
+  }else if(k===1){
+    X.strokeStyle='rgba(218,197,246,.52)';X.lineWidth=1.4;for(let i=-1;i<=1;i++){X.beginPath();X.moveTo(i*7,-17);X.quadraticCurveTo(i*10+sw*.12,5,i*15+sw*.18,39);X.stroke()}
+    X.strokeStyle='rgba(232,205,164,.65)';X.lineWidth=1.4;X.beginPath();X.moveTo(-18,-19);X.quadraticCurveTo(0,-15,18,-19);X.stroke();
+    X.fillStyle='#d6c0e8';X.beginPath();X.moveTo(0,-7);X.lineTo(4,-2);X.lineTo(0,5);X.lineTo(-4,-2);X.closePath();X.fill();glow(0,-2,18,'rgba(184,132,255,.5)',.3);
+    X.strokeStyle='rgba(209,187,229,.55)';X.lineWidth=1.2;X.beginPath();X.quadraticCurveTo(-6,-94,-18,-56);X.moveTo(4,-94);X.quadraticCurveTo(14,-78,18,-55);X.stroke();
+    X.fillStyle='#b59a79';X.beginPath();X.ellipse(0,-33,1.7,1.1,0,0,Math.PI*2);X.fill();
+  }else{
+    X.strokeStyle='rgba(204,183,151,.52)';X.lineWidth=1.5;X.beginPath();X.moveTo(-15,-20);X.quadraticCurveTo(-2,-29,14,-18);X.moveTo(-13,-12);X.quadraticCurveTo(-5,1,-13,20);X.moveTo(12,-12);X.quadraticCurveTo(5,4,14,20);X.stroke();
+    X.strokeStyle='rgba(32,22,20,.8)';X.lineWidth=3;X.beginPath();X.moveTo(-16,-13);X.lineTo(-5,-9);X.moveTo(10,-9);X.lineTo(18,-14);X.stroke();
+    X.fillStyle='#c49b61';X.beginPath();X.roundRect(-4,4,8,7,2);X.fill();X.strokeStyle='rgba(242,221,175,.65)';X.lineWidth=1;X.strokeRect(-2,6,4,3);
+    X.strokeStyle='rgba(196,164,125,.45)';X.lineWidth=1;X.beginPath();X.moveTo(-17,-53);X.quadraticCurveTo(-28,-48,-18,-36);X.moveTo(14,-56);X.quadraticCurveTo(27,-47,18,-34);X.stroke();
+  }
+  // Soft facial planes and a small catchlight, without changing character identity.
+  X.fillStyle='rgba(60,35,35,.22)';X.beginPath();X.ellipse(10,-37,4,2,0,0,Math.PI*2);X.fill();
+  X.fillStyle='rgba(255,245,220,.7)';X.fillRect(7,-45,1.4,1.2);
+  X.restore();
+}
+const _playerForDetail=player;
+player=function(){
+  if(!hero)return;
+  const moving=hero.ground&&Math.abs(hero.vx)>25;
+  const bob=moving?Math.abs(Math.sin(hero.walk*2))*1.25:Math.sin(t*2.1)*.45;
+  const stretch=hero.ground?(moving?1+.009*Math.sin(hero.walk*2):1):1+Math.min(.018,Math.abs(hero.vy)/28000);
+  X.save();X.translate(hero.x,hero.y+18+bob);X.scale(1/Math.sqrt(stretch),stretch);X.translate(-hero.x,-hero.y-18);
+  _playerForDetail();playerFineDetails();X.restore();
+};
+
+// Better creature shading, feather/fur texture, and restrained idle motion.
+const _enemyForDetail=enemy;
+enemy=function(e){
+  _enemyForDetail(e);
+  if(e.dead)return;
+  X.save();
+  if(e.ty==='hound'){
+    X.translate(e.x,626);X.scale(e.f||1,1);
+    X.strokeStyle='rgba(196,166,174,.34)';X.lineWidth=1.2;for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*7,-11);X.quadraticCurveTo(i*8,-19,i*9,-23);X.stroke()}
+    X.fillStyle='rgba(255,111,84,.55)';X.beginPath();X.ellipse(43,-5,2.3,1.5,0,0,Math.PI*2);X.fill();
+  }else if(e.ty==='shrike'){
+    X.translate(e.x,e.y);X.rotate(e.s==='dive'?(e.ang||0):0);
+    X.strokeStyle='rgba(210,204,224,.38)';X.lineWidth=1;for(let i=0;i<4;i++){X.beginPath();X.moveTo(-8+i*4,-6);X.quadraticCurveTo(-25-i*2,-17-i*3,-35-i*2,-20-i*4);X.stroke()}
+  }else if(e.ty==='guard'){
+    X.translate(e.x,650);X.scale(e.f||1,1);
+    X.strokeStyle='rgba(235,224,239,.42)';X.lineWidth=1.2;X.beginPath();X.moveTo(-16,-62);X.lineTo(-12,-30);X.moveTo(16,-62);X.lineTo(12,-30);X.moveTo(-16,-56);X.quadraticCurveTo(0,-49,16,-56);X.stroke();
+  }else if(e.ty==='cand'){
+    X.translate(e.x,650);X.strokeStyle='rgba(205,170,255,.22)';X.lineWidth=1;for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*5,-26);X.lineTo(i*4,-82);X.stroke()}
+  }else if(e.kind===3){
+    X.translate(e.x,e.y-35);X.strokeStyle='rgba(221,190,255,.5)';X.lineWidth=1.5;X.beginPath();X.arc(0,0,37,Math.PI*1.1,Math.PI*1.9);X.stroke();
+  }
+  X.restore();
+};
+
+// Small footfall dust motes add weight to movement without altering physics or combat.
+const VFX=[];let vFootClock=0,vWasGrounded=0;
+const _updateForDetail=update;
+update=function(dt){
+  const was=hero&&hero.ground;
+  _updateForDetail(dt);
+  if(hero&&game&&!invOpen&&!dialog){
+    const moving=hero.ground&&Math.abs(hero.vx)>80;
+    if(moving){vFootClock-=dt;if(vFootClock<=0){VFX.push({x:hero.x-hero.face*11,y:hero.y+30,vx:-hero.face*(18+Math.random()*24),vy:-12-Math.random()*20,l:.35+Math.random()*.2,max:.55,r:1.5+Math.random()*2});vFootClock=.18}}
+    if(!was&&hero.ground){for(let i=0;i<6;i++)VFX.push({x:hero.x+(Math.random()-.5)*18,y:hero.y+30,vx:(Math.random()-.5)*65,vy:-18-Math.random()*45,l:.3+Math.random()*.25,max:.55,r:1+Math.random()*2})}
+  }
+  for(let i=VFX.length-1;i>=0;i--){const p=VFX[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=70*dt;p.l-=dt;if(p.l<=0)VFX.splice(i,1)}
+};
+const _worldForDetail=drawWorld;
+drawWorld=function(D){
+  _worldForDetail(D);
+  drawGroundAccents(D);
+  for(const p of VFX){X.globalAlpha=Math.max(0,p.l/p.max)*.38;X.fillStyle=D.d===2?'#c4d1df':'#b9a9a1';X.beginPath();X.arc(p.x,p.y,p.r,0,Math.PI*2);X.fill()}
+  X.globalAlpha=1;
+};
+
+
+/* boss-bound Moon Shards + character/creature detail pass */
+// The three realm guardians physically carry the three progression shards.
+// Remove the old pre-placed shard pickups; the boss death handler below creates them.
+const _loadBossBoundShards = load;
+load = function(i){
+  _loadBossBoundShards(i);
+  loot = loot.filter(q => q.type !== 'shard');
+};
+
+const _hitBossBoundShard = hitEnemy;
+hitEnemy = function(e, dm){
+  const wasDead = !!e.dead;
+  _hitBossBoundShard(e, dm);
+  if(e.boss && e.dead && !wasDead && !e.shardDropped){
+    e.shardDropped = 1;
+    // The shard settles at the guardian's feet, where it can be picked up normally.
+    const dropX = e.x + (hero.x < e.x ? 48 : -48);
+    const dropY = 632;
+    loot.push({x:dropX, y:dropY, type:'shard', on:1, fromBoss:1, bossName:e.name || 'Guardian'});
+    burst(dropX, dropY-20, 36, '#d7a4ff');
+    for(let i=0;i<10;i++){
+      parts.push({x:dropX+(Math.random()-.5)*34,y:dropY-12,vx:(Math.random()-.5)*90,vy:-50-Math.random()*90,l:.8+Math.random()*.4,col:'#f1d8ff',r:2+Math.random()*2});
+    }
+    say('GUARDIAN DEFEATED — A MOON SHARD HAS FALLEN');
+  }
+};
+
+// Give boss-dropped shards a distinct halo and a brief runic ring while retaining
+// the normal pickup rules, sound/message flow, and inventory progression.
+const _itemBossShard = item;
+item = function(q){
+  _itemBossShard(q);
+  if(q.type==='shard' && q.fromBoss && q.on){
+    const y=q.y+Math.sin(t*3+q.x*.02)*5;
+    X.save();X.translate(q.x,y);X.rotate(t*.18);
+    X.strokeStyle='rgba(230,202,255,.62)';X.lineWidth=1.4;X.beginPath();X.ellipse(0,0,30,12,0,0,Math.PI*2);X.stroke();
+    X.strokeStyle='rgba(190,137,255,.38)';X.lineWidth=1;X.beginPath();X.arc(0,0,37,t*.35,t*.35+Math.PI*1.35);X.stroke();
+    X.fillStyle='#f4e6ff';X.beginPath();X.arc(0,-32,2,0,Math.PI*2);X.fill();X.restore();
+    glow(q.x,y,92,'rgba(190,126,255,.72)',.55);
+  }
+};
+
+// More individual, animated NPC models: layered clothing, material seams, faces,
+// hair/hoods, role-specific accessories, armor, jewelry and readable silhouettes.
+const _npcBeforeFullDetail = npc;
+function drawDetailedNpc(n){
+  const nm=(n.name||'').toLowerCase();
+  const isMara=nm.includes('mara'), isSister=nm.includes('sister'), isKeeper=nm.includes('keeper'),
+        isCaptain=nm.includes('captain'), isPrincess=nm.includes('princess'), isGuard=nm.includes('guard'),
+        isElder=nm.includes('elder'), isTomas=nm.includes('tomas');
+  const p=isMara?{robe:'#594038',dark:'#30252a',trim:'#c28c58',cloth:'#9b5143',metal:'#9a8063',hair:'#44302a'}:
+    isSister?{robe:'#627365',dark:'#35483e',trim:'#d5c9a4',cloth:'#d5d0bf',metal:'#b5a77f',hair:'#51483f'}:
+    isKeeper||isTomas?{robe:'#435a48',dark:'#243a32',trim:'#a7a86c',cloth:'#788b63',metal:'#9a855c',hair:'#57483a'}:
+    isCaptain?{robe:'#4b5362',dark:'#29303d',trim:'#b8a77d',cloth:'#863c4b',metal:'#aeb7c3',hair:'#898b91'}:
+    isPrincess?{robe:'#59416f',dark:'#322541',trim:'#e3c88d',cloth:'#8a648f',metal:'#d8d0df',hair:'#ad8068'}:
+    isGuard?{robe:'#51505d',dark:'#292832',trim:'#a68a64',cloth:'#702e3b',metal:'#aab0bb',hair:'#55433a'}:
+    {robe:'#66523b',dark:'#342c2c',trim:'#c0a16a',cloth:'#8b7151',metal:'#a38b67',hair:'#6b5944'};
+  const bob=Math.sin(t*1.8+n.x*.013)*1.1,breath=Math.sin(t*2.1+n.x*.017)*.8;
+  shadow(n.x,n.y,31);
+  X.save();X.translate(n.x,n.y+bob);
+  // Back cloak and hem, with softly scalloped fabric instead of a flat polygon.
+  const cloak=X.createLinearGradient(-24,-60,24,0);cloak.addColorStop(0,p.dark);cloak.addColorStop(.48,p.robe);cloak.addColorStop(1,'#17131c');
+  X.fillStyle=cloak;X.beginPath();X.moveTo(-12,-63);X.quadraticCurveTo(-24,-54,-20,-30);X.quadraticCurveTo(-24,-12,-25,-2);X.quadraticCurveTo(-13,2,-5,-1);X.quadraticCurveTo(2,3,10,-1);X.quadraticCurveTo(19,3,25,-2);X.lineTo(19,-39);X.quadraticCurveTo(22,-56,11,-64);X.closePath();X.fill();
+  X.strokeStyle=p.trim+'88';X.lineWidth=1.5;X.beginPath();X.moveTo(-19,-6);X.quadraticCurveTo(-10,-2,0,-5);X.quadraticCurveTo(10,-2,20,-6);X.stroke();
+  // Body and shaped sleeves.
+  const body=X.createLinearGradient(-18,-58,19,-8);body.addColorStop(0,p.robe);body.addColorStop(.5,p.dark);body.addColorStop(1,'#17131a');
+  X.fillStyle=body;X.beginPath();X.moveTo(-13,-62);X.quadraticCurveTo(-19,-56,-18,-42);X.lineTo(-15,-8);X.quadraticCurveTo(0,-2,15,-8);X.lineTo(18,-42);X.quadraticCurveTo(18,-56,13,-62);X.closePath();X.fill();
+  X.fillStyle=p.robe;X.beginPath();X.moveTo(-14,-54);X.quadraticCurveTo(-25,-55,-26,-39);X.lineTo(-20,-24);X.lineTo(-12,-29);X.lineTo(-9,-47);X.fill();
+  X.beginPath();X.moveTo(14,-54);X.quadraticCurveTo(25,-55,26,-39);X.lineTo(20,-24);X.lineTo(12,-29);X.lineTo(9,-47);X.fill();
+  // Fabric folds, stitched borders, and a central seam catch the moonlight.
+  X.lineCap='round';X.strokeStyle='rgba(235,218,188,.32)';X.lineWidth=1.1;X.beginPath();
+  X.moveTo(-13,-48);X.quadraticCurveTo(-7,-28,-11,-8);X.moveTo(13,-48);X.quadraticCurveTo(7,-28,11,-8);
+  X.moveTo(-3,-48);X.quadraticCurveTo(-1,-29,-4,-10);X.moveTo(4,-44);X.quadraticCurveTo(7,-29,4,-12);X.stroke();
+  X.strokeStyle=p.trim;X.lineWidth=1.6;X.beginPath();X.moveTo(-14,-58);X.quadraticCurveTo(-19,-38,-17,-12);X.moveTo(14,-58);X.quadraticCurveTo(19,-38,17,-12);X.stroke();
+  // Belt, buckle, and satchel / apron based on the NPC's role.
+  X.fillStyle='#241a1b';X.fillRect(-15,-21,30,5);X.strokeStyle=p.trim;X.lineWidth=1.5;X.strokeRect(-3,-22,7,7);
+  X.fillStyle=p.dark;X.beginPath();X.roundRect(-22,-17,8,12,2);X.fill();X.strokeStyle=p.trim;X.strokeRect(-21,-16,6,10);
+  if(isMara){
+    X.fillStyle='#332324';X.beginPath();X.moveTo(-10,-47);X.lineTo(10,-47);X.lineTo(13,-7);X.lineTo(-13,-7);X.closePath();X.fill();
+    X.strokeStyle='#b58a62';X.lineWidth=1;X.beginPath();X.moveTo(-8,-40);X.lineTo(-7,-10);X.moveTo(8,-40);X.lineTo(7,-10);X.stroke();
+    X.strokeStyle='#d6b17a';X.lineWidth=3;X.beginPath();X.moveTo(20,-28);X.lineTo(28,-39);X.stroke();X.fillStyle='#9b8a77';X.fillRect(24,-44,9,6);X.fillStyle='#4b3429';X.fillRect(27,-39,3,12);
+  }else if(isCaptain||isGuard){
+    // Overlapping breastplate, rivets and shoulder guards.
+    X.fillStyle=X.createLinearGradient(-12,-53,13,-23);const ag=X.createLinearGradient(-14,-55,14,-20);ag.addColorStop(0,p.metal);ag.addColorStop(.35,p.robe);ag.addColorStop(1,p.dark);X.fillStyle=ag;
+    X.beginPath();X.moveTo(-11,-54);X.lineTo(11,-54);X.lineTo(13,-27);X.quadraticCurveTo(0,-19,-13,-27);X.closePath();X.fill();
+    X.strokeStyle='rgba(231,224,210,.58)';X.lineWidth=1;X.beginPath();X.moveTo(-8,-49);X.lineTo(-7,-29);X.moveTo(8,-49);X.lineTo(7,-29);X.moveTo(-11,-37);X.quadraticCurveTo(0,-32,11,-37);X.stroke();
+    for(const sx of [-14,14]){X.fillStyle=p.metal;X.beginPath();X.ellipse(sx,-52,7,5,-sx*.02,0,Math.PI*2);X.fill();X.fillStyle='#e7d8b4';X.beginPath();X.arc(sx,-52,1.2,0,Math.PI*2);X.fill()}
+    X.fillStyle=p.cloth;X.beginPath();X.moveTo(-4,-24);X.lineTo(4,-24);X.lineTo(15,-3);X.lineTo(3,-7);X.closePath();X.fill();
+    if(isGuard){X.strokeStyle='rgba(25,18,22,.8)';X.lineWidth=2;X.beginPath();X.moveTo(-16,-60);X.lineTo(-8,-45);X.moveTo(16,-60);X.lineTo(8,-45);X.stroke()}
+  }else if(isPrincess){
+    X.strokeStyle=p.trim;X.lineWidth=1.4;X.beginPath();X.moveTo(-8,-49);X.quadraticCurveTo(0,-41,8,-49);X.moveTo(-7,-35);X.lineTo(0,-29);X.lineTo(7,-35);X.stroke();
+    X.fillStyle='#e4cb8b';X.beginPath();X.arc(0,-31,2.4,0,Math.PI*2);X.fill();
+  }else if(isSister){
+    X.strokeStyle=p.trim;X.lineWidth=1.2;X.beginPath();X.moveTo(-13,-48);X.quadraticCurveTo(0,-42,13,-48);X.stroke();
+    X.fillStyle='#e0d7bf';X.beginPath();X.arc(0,-31,2,0,Math.PI*2);X.fill();
+  }
+  // Neck, hands, and sleeves.
+  X.fillStyle='#ad8063';X.fillRect(-5,-70,10,11);
+  for(const side of [-1,1]){X.fillStyle='#b58b70';X.beginPath();X.ellipse(side*20,-22+breath,4,5,side*.18,0,Math.PI*2);X.fill();X.strokeStyle='rgba(230,205,174,.35)';X.lineWidth=1;X.beginPath();X.moveTo(side*17,-35);X.lineTo(side*21,-27);X.stroke()}
+  // Face with cheek shading, brows, eyes, nose and mouth.
+  const skin=X.createRadialGradient(-4,-83,2,0,-76,17);skin.addColorStop(0,'#e0b995');skin.addColorStop(.7,'#b98767');skin.addColorStop(1,'#704c43');
+  X.fillStyle=skin;X.beginPath();X.ellipse(0,-78,12,16,0,0,Math.PI*2);X.fill();
+  X.fillStyle='rgba(82,45,42,.22)';X.beginPath();X.ellipse(8,-77,4,7,0,0,Math.PI*2);X.fill();
+  X.fillStyle='#2a2020';X.fillRect(-7,-81,4,1.6);X.fillRect(4,-81,4,1.6);X.fillStyle='#f0d8bd';X.fillRect(-6,-79,2,2);X.fillRect(5,-79,2,2);
+  X.strokeStyle='rgba(75,42,40,.85)';X.lineWidth=1;X.beginPath();X.moveTo(0,-78);X.lineTo(-1,-73);X.lineTo(2,-72);X.moveTo(-3,-68);X.quadraticCurveTo(0,-66,4,-68);X.stroke();
+  // Hair / head coverings differ by character and profession.
+  if(isPrincess){
+    X.fillStyle='#57392f';X.beginPath();X.arc(0,-83,14,Math.PI,Math.PI*2);X.lineTo(14,-64);X.quadraticCurveTo(9,-59,7,-68);X.moveTo(-14,-64);X.quadraticCurveTo(-10,-58,-7,-68);X.closePath();X.fill();
+    X.strokeStyle='#d8bf7f';X.lineWidth=2;X.beginPath();X.arc(0,-86,12,Math.PI*1.08,Math.PI*1.92);X.stroke();
+    X.fillStyle='#e8d7a3';X.beginPath();X.moveTo(-12,-86);X.lineTo(-9,-96);X.lineTo(-3,-88);X.lineTo(2,-99);X.lineTo(7,-88);X.lineTo(12,-94);X.lineTo(11,-84);X.closePath();X.fill();
+    X.fillStyle='#d8a3cc';X.beginPath();X.arc(2,-92,2,0,Math.PI*2);X.fill();
+  }else if(isSister){
+    X.fillStyle='#d5d0bf';X.beginPath();X.moveTo(-14,-82);X.quadraticCurveTo(-20,-105,0,-104);X.quadraticCurveTo(20,-103,14,-82);X.lineTo(17,-53);X.quadraticCurveTo(0,-63,-17,-53);X.closePath();X.fill();
+    X.strokeStyle='#9a9c83';X.lineWidth=1.4;X.beginPath();X.moveTo(-13,-82);X.quadraticCurveTo(0,-90,13,-82);X.stroke();
+  }else if(isCaptain||isGuard){
+    X.fillStyle='#37313a';X.beginPath();X.arc(0,-83,14,Math.PI,Math.PI*2);X.lineTo(13,-72);X.lineTo(-13,-72);X.closePath();X.fill();
+    X.fillStyle=p.metal;X.beginPath();X.moveTo(-17,-82);X.lineTo(-12,-99);X.lineTo(0,-104);X.lineTo(12,-99);X.lineTo(17,-82);X.lineTo(11,-76);X.lineTo(-11,-76);X.closePath();X.fill();
+    X.strokeStyle='#25202a';X.lineWidth=2;X.beginPath();X.moveTo(-13,-83);X.lineTo(13,-83);X.stroke();
+    if(isGuard){X.fillStyle='#2a222d';X.fillRect(-13,-82,26,3);X.fillStyle='#dfb67c';X.fillRect(-2,-85,4,2)}
+  }else{
+    X.fillStyle=p.hair;X.beginPath();X.arc(0,-84,14,Math.PI,Math.PI*2);X.lineTo(13,-73);X.quadraticCurveTo(8,-70,7,-76);X.lineTo(-9,-75);X.quadraticCurveTo(-12,-69,-14,-76);X.closePath();X.fill();
+    if(isElder){X.fillStyle='#c4c0b4';X.beginPath();X.moveTo(-10,-70);X.quadraticCurveTo(0,-60,10,-70);X.lineTo(6,-60);X.quadraticCurveTo(0,-56,-6,-60);X.closePath();X.fill();X.strokeStyle='#ddd6c9';X.lineWidth=1;X.beginPath();X.moveTo(-8,-74);X.lineTo(-11,-65);X.moveTo(8,-74);X.lineTo(11,-65);X.stroke()}
+    if(isKeeper||isTomas){X.fillStyle='#34483e';X.beginPath();X.moveTo(-15,-84);X.lineTo(0,-105);X.lineTo(15,-84);X.lineTo(11,-80);X.lineTo(-11,-80);X.closePath();X.fill();X.strokeStyle='#9a9b6e';X.lineWidth=1.4;X.beginPath();X.moveTo(0,-99);X.lineTo(0,-84);X.stroke()}
+  }
+  // Character-specific insignia, jewelry, satchel and wear marks.
+  if(isCaptain||isGuard){X.fillStyle='#c7a05f';X.beginPath();X.moveTo(0,-44);X.lineTo(6,-39);X.lineTo(0,-33);X.lineTo(-6,-39);X.closePath();X.fill();X.strokeStyle='rgba(255,230,180,.7)';X.lineWidth=1;X.stroke()}
+  if(isMara||isKeeper||isTomas){X.fillStyle='#3b2924';X.beginPath();X.roundRect(-25,-17,10,13,2);X.fill();X.strokeStyle=p.trim;X.lineWidth=1;X.strokeRect(-23,-15,6,9)}
+  if(isElder){X.strokeStyle='#d0b77d';X.lineWidth=1.3;X.beginPath();X.arc(-3,-30,4,0,Math.PI*2);X.stroke()}
+  if(isGuard){X.strokeStyle='rgba(35,20,24,.8)';X.lineWidth=2;X.beginPath();X.moveTo(-9,-58);X.lineTo(-4,-47);X.moveTo(10,-55);X.lineTo(5,-44);X.stroke()}
+  // Gentle cloth sway and interaction marker.
+  X.strokeStyle='rgba(245,225,190,.25)';X.lineWidth=1;X.beginPath();X.moveTo(-3,-55);X.quadraticCurveTo(-1,-34,-4,-17);X.stroke();
+  if(Math.abs(n.x-hero.x)<90){X.fillStyle='#eed59d';X.font='bold 13px Georgia';X.textAlign='center';X.fillText('E',0,-119);X.textAlign='left'}
+  X.restore();
+}
+npc = function(n){
+  if(n.o){
+    _npcBeforeFullDetail(n);
+    X.save();X.translate(n.x,n.y);
+    X.strokeStyle='rgba(207,190,157,.6)';X.lineWidth=1.2;X.beginPath();X.arc(0,-27,8,0,Math.PI*2);X.stroke();
+    X.strokeStyle='rgba(207,190,157,.5)';X.beginPath();X.moveTo(0,-36);X.lineTo(0,-18);X.moveTo(-7,-27);X.lineTo(7,-27);X.stroke();
+    X.fillStyle='rgba(189,207,145,.75)';X.beginPath();X.ellipse(0,-43,3,7,0,0,Math.PI*2);X.fill();X.restore();
+  }else drawDetailedNpc(n);
+};
+
+// Layered creature anatomy: fur, feather rows, hide markings, armor seams,
+// glowing organs and boss regalia. Original attack AI and hitboxes remain unchanged.
+const _enemyBeforeAnatomyPass = enemy;
+enemy = function(e){
+  _enemyBeforeAnatomyPass(e);
+  if(e.dead)return;
+  X.save();
+  if(e.bs){const anchor=e.ty==='shrike'?e.y:650;X.translate(e.x,anchor);X.scale(e.bs,e.bs);X.translate(-e.x,-anchor)}
+  if(e.ty==='hound'){
+    X.save();X.translate(e.x,626);X.scale(e.f||1,1);
+    // Layered shoulder ruff, ear tufts, collar rings, teeth and clawed paws.
+    X.fillStyle='#30242f';X.beginPath();X.moveTo(-31,-6);X.lineTo(-25,-24);X.lineTo(-17,-12);X.lineTo(-9,-29);X.lineTo(-2,-13);X.lineTo(7,-27);X.lineTo(14,-11);X.lineTo(27,-20);X.lineTo(28,4);X.closePath();X.fill();
+    X.strokeStyle='rgba(203,178,190,.55)';X.lineWidth=1.4;for(let i=-3;i<=3;i++){X.beginPath();X.moveTo(i*7,-10);X.quadraticCurveTo(i*8,-19,i*9,-27);X.stroke()}
+    X.strokeStyle='#a68b75';X.lineWidth=4;X.beginPath();X.arc(17,-2,10,-1.15,1.1);X.stroke();X.strokeStyle='#e0c49a';X.lineWidth=1.2;X.beginPath();X.arc(17,-2,7,-1.1,1);X.stroke();
+    X.fillStyle='#c9b9a8';X.beginPath();X.moveTo(48,-2);X.lineTo(54,3);X.lineTo(49,7);X.fill();X.moveTo(36,2);X.lineTo(40,10);X.lineTo(43,2);X.fill();
+    X.strokeStyle='#151019';X.lineWidth=5;for(const px of [-26,24]){X.beginPath();X.moveTo(px,8);X.lineTo(px+(px<0?-3:3),21);X.stroke();X.strokeStyle='#c8b9a5';X.lineWidth=1.5;X.beginPath();X.moveTo(px-2,21);X.lineTo(px+1,23);X.stroke();X.strokeStyle='#151019';X.lineWidth=5}
+    X.fillStyle='#d0b47f';X.beginPath();X.arc(45,-7,1.4,0,Math.PI*2);X.fill();X.restore();
+  }else if(e.ty==='shrike'){
+    X.save();X.translate(e.x,e.y);if(e.s==='dive')X.rotate(e.ang||0);else X.scale(e.f||1,1);
+    // Three layers of overlapping flight feathers and a hooked beak ridge.
+    for(let layer=0;layer<3;layer++)for(let i=0;i<5;i++){
+      const sx=-7-i*4,sy=-5-layer*3,ex=-22-i*7-layer*3,ey=-13-i*4-layer*3;
+      X.fillStyle=['#75677f','#4b405d','#30273e'][layer];X.beginPath();X.moveTo(sx,sy);X.quadraticCurveTo(ex+6,ey-7,ex,ey);X.quadraticCurveTo(ex+8,ey+5,sx+5,sy+7);X.closePath();X.fill();
+      X.strokeStyle='rgba(221,213,232,.36)';X.lineWidth=.8;X.beginPath();X.moveTo(sx+2,sy+2);X.lineTo(ex+3,ey+1);X.stroke();
+    }
+    X.strokeStyle='#c6b9a1';X.lineWidth=1.5;X.beginPath();X.moveTo(22,-9);X.quadraticCurveTo(31,-14,36,-7);X.stroke();
+    X.fillStyle='#f2e4c4';X.beginPath();X.arc(20,-10,1.7,0,Math.PI*2);X.fill();
+    X.fillStyle='#88705d';X.beginPath();X.moveTo(-3,-10);X.lineTo(-11,-24);X.lineTo(0,-16);X.fill();X.moveTo(5,-11);X.lineTo(10,-26);X.lineTo(13,-12);X.fill();X.restore();
+  }else if(e.ty==='toller'){
+    const yy=e.y-70+Math.sin(t*2+e.x)*5;
+    X.save();X.translate(e.x,yy);
+    // Hammered bell surface, raised bands, rivets and a visible clapper.
+    X.strokeStyle='rgba(255,221,150,.6)';X.lineWidth=2;X.beginPath();X.ellipse(0,10,29,24,0,0,Math.PI*2);X.stroke();
+    X.strokeStyle='rgba(63,39,20,.8)';X.lineWidth=3;X.beginPath();X.moveTo(-22,-12);X.quadraticCurveTo(0,-3,22,-12);X.moveTo(-29,16);X.quadraticCurveTo(0,24,29,16);X.stroke();
+    X.fillStyle='#e3c58c';for(const x of [-20,-10,0,10,20]){X.beginPath();X.arc(x,18,1.6,0,Math.PI*2);X.fill()}
+    X.strokeStyle='#d6c7aa';X.lineWidth=2;X.beginPath();X.moveTo(0,-34);X.lineTo(0,18);X.stroke();X.fillStyle='#ddd0b8';X.beginPath();X.arc(0,20,4,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(155,222,234,.6)';X.lineWidth=1;for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*7,-29);X.quadraticCurveTo(i*9,-12,i*6,4);X.stroke()}X.restore();
+  }else if(e.ty==='cand'){
+    X.save();X.translate(e.x,650);
+    // Fine robe embroidery, layered shoulders and a carved staff head.
+    X.strokeStyle='rgba(220,190,255,.62)';X.lineWidth=1.4;X.beginPath();X.moveTo(0,-89);X.lineTo(7,-77);X.lineTo(0,-64);X.lineTo(-7,-77);X.closePath();X.stroke();
+    X.strokeStyle='rgba(191,149,225,.42)';X.lineWidth=1;for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*5,-20);X.quadraticCurveTo(i*7,-50,i*4,-83);X.stroke()}
+    X.fillStyle='#8d6a9b';X.beginPath();X.ellipse(0,-108,17,5,0,0,Math.PI*2);X.fill();
+    X.strokeStyle='#d9bded';X.lineWidth=2;X.beginPath();X.arc(28,-136,11,0,Math.PI*2);X.stroke();X.fillStyle='#f4d8ff';X.beginPath();X.arc(28,-136,2.5,0,Math.PI*2);X.fill();X.restore();
+  }else if(e.ty==='guard'){
+    X.save();X.translate(e.x,650);X.scale(e.f||1,1);
+    // Layered plate armor, rivets and segmented gauntlet.
+    X.fillStyle='#4a4557';X.beginPath();X.moveTo(-15,-60);X.lineTo(0,-66);X.lineTo(15,-60);X.lineTo(13,-34);X.lineTo(0,-28);X.lineTo(-13,-34);X.closePath();X.fill();
+    X.strokeStyle='rgba(225,218,235,.62)';X.lineWidth=1.2;X.beginPath();X.moveTo(-12,-55);X.lineTo(0,-60);X.lineTo(12,-55);X.moveTo(-10,-47);X.quadraticCurveTo(0,-42,10,-47);X.moveTo(-9,-38);X.quadraticCurveTo(0,-33,9,-38);X.stroke();
+    for(const x of [-10,10]){X.fillStyle='#d7c49a';X.beginPath();X.arc(x,-53,1.5,0,Math.PI*2);X.fill()}
+    X.fillStyle='#261e2d';X.fillRect(-13,-28,26,4);X.fillStyle='#b9965f';X.fillRect(-3,-29,6,6);
+    X.strokeStyle='rgba(202,190,213,.55)';X.lineWidth=2;X.beginPath();X.arc(30,-30,8,-1.5,1.3);X.stroke();X.restore();
+  }else if(e.kind===3){
+    X.save();X.translate(e.x,e.y-35);
+    // The Hollow King: broken crown, tarnished regalia, ribbed cuirass and lunar cracks.
+    const crown=X.createLinearGradient(0,-95,0,-68);crown.addColorStop(0,'#f0d18a');crown.addColorStop(.55,'#9a7546');crown.addColorStop(1,'#3b263a');
+    X.fillStyle=crown;X.beginPath();X.moveTo(-25,-64);X.lineTo(-22,-91);X.lineTo(-9,-77);X.lineTo(0,-101);X.lineTo(9,-78);X.lineTo(23,-92);X.lineTo(25,-63);X.closePath();X.fill();
+    X.strokeStyle='rgba(255,229,166,.72)';X.lineWidth=1.4;X.stroke();X.fillStyle='#d6a8ff';X.beginPath();X.arc(0,-77,3,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(220,197,231,.42)';X.lineWidth=2;X.beginPath();X.moveTo(-18,-15);X.quadraticCurveTo(0,-25,18,-15);X.moveTo(-16,-5);X.quadraticCurveTo(0,-14,16,-5);X.moveTo(-13,6);X.quadraticCurveTo(0,-2,13,6);X.stroke();
+    X.strokeStyle='rgba(194,139,255,.85)';X.lineWidth=2.3;X.beginPath();X.moveTo(-6,-57);X.lineTo(-1,-39);X.lineTo(-10,-24);X.lineTo(2,-11);X.lineTo(-2,6);X.stroke();
+    X.strokeStyle='rgba(242,220,255,.5)';X.lineWidth=1;X.beginPath();X.moveTo(15,-46);X.lineTo(8,-35);X.lineTo(14,-23);X.moveTo(-20,-3);X.lineTo(-12,9);X.stroke();
+    X.fillStyle='#8b6c8f';X.beginPath();X.moveTo(-28,-24);X.quadraticCurveTo(-40,4,-32,47);X.lineTo(-18,36);X.lineTo(-12,-13);X.fill();X.beginPath();X.moveTo(28,-24);X.quadraticCurveTo(40,4,32,47);X.lineTo(18,36);X.lineTo(12,-13);X.fill();
+    X.restore();
+  }else if(!e.ty){
+    // Regular roaming wraiths get distinct horn ridges, rib marks, talons and core sigils.
+    X.save();X.translate(e.x,e.y);const colors=[['#b18ba9','#5a385d'],['#84b7a5','#315c55'],['#a7a0c4','#534767']][e.kind%3];
+    X.strokeStyle=colors[0];X.lineWidth=2;X.beginPath();
+    X.moveTo(-15,-55);X.quadraticCurveTo(-27,-73,-31,-82);X.moveTo(15,-55);X.quadraticCurveTo(27,-73,31,-82);X.stroke();
+    X.strokeStyle='rgba(216,198,220,.5)';X.lineWidth=1.3;for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*7,-27);X.quadraticCurveTo(i*10,-13,i*8,-3);X.stroke()}
+    X.fillStyle=colors[0];X.beginPath();X.moveTo(0,-34);X.lineTo(7,-23);X.lineTo(0,-12);X.lineTo(-7,-23);X.closePath();X.fill();
+    X.fillStyle=colors[1];for(const side of [-1,1]){X.beginPath();X.moveTo(side*17,-9);X.lineTo(side*23,1);X.lineTo(side*11,-1);X.fill()}
+    X.strokeStyle='rgba(240,208,247,.45)';X.lineWidth=1;X.beginPath();X.moveTo(-20,-36);X.lineTo(-12,-30);X.moveTo(20,-36);X.lineTo(12,-30);X.stroke();X.restore();
+  }
+  X.restore();
+};
+
+
+
+/* four difficulty modes + Hardcore permadeath */
+let difficulty='medium';
+const DIFFICULTIES={
+  easy:{name:'Easy',enemyHP:.78,incoming:.5,playerDamage:1.25,enemyRate:.82,desc:'Friendlier monsters, slower attacks, and stronger weapon damage.'},
+  medium:{name:'Medium',enemyHP:1,incoming:1,playerDamage:1,enemyRate:1,desc:'The balanced journey: the intended challenge.'},
+  hard:{name:'Hard',enemyHP:1.32,incoming:1.5,playerDamage:.9,enemyRate:1.14,desc:'Tougher enemies, harder hits, and quicker attacks.'},
+  hardcore:{name:'Hardcore',enemyHP:1.62,incoming:2,playerDamage:.82,enemyRate:1.28,desc:'Brutal enemies. Death erases your run and sends you back with only your starting weapon.'}
+};
+function pickHero(el,k){choice=k;document.querySelectorAll('.hero-card').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+function pickDifficulty(el,k){difficulty=k;document.querySelectorAll('.diff-card').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+home=function(){
+  game=0;hero=0;hud.innerHTML='';dlg.style.display='none';
+  ov.style.display='flex';
+  ov.innerHTML=`<div class="panel"><h1>Veil of the Hollow Moon</h1>
+    <div class="sub">FOUR REALMS · ONE CURSE · CHOOSE YOUR HERO</div>
+    <div class="cards">${Object.keys(CH).map(k=>`<div class="card hero-card${k===choice?' selected':''}" onclick="pickHero(this,'${k}')"><div>${portrait(k)}</div><h2>${CH[k].t}</h2><p>${CH[k].b}</p></div>`).join('')}</div>
+    <div class="difficulty-title">CHOOSE YOUR DIFFICULTY</div>
+    <div class="difficulty-grid">${Object.keys(DIFFICULTIES).map(k=>`<div class="diff-card${k===difficulty?' selected':''}${k==='hardcore'?' hardcore':''}" onclick="pickDifficulty(this,'${k}')"><strong>${DIFFICULTIES[k].name.toUpperCase()}</strong><span>${DIFFICULTIES[k].desc}</span></div>`).join('')}</div>
+    <div class="mode-note">Hardcore warning: if your health reaches zero, all collected weapons, consumables, Moon Shards, and Renown are lost. You restart at Whispering Vale with your character's starting weapon only.</div>
+    <button class="btn" onclick="begin()">Begin the journey</button>
+  </div>`;
+};
+
+// Scale all enemies after the existing level, NPC, boss and loot setup has run.
+const _loadWithDifficulty=load;
+load=function(i){
+  _loadWithDifficulty(i);
+  const cfg=DIFFICULTIES[difficulty]||DIFFICULTIES.medium;
+  for(const e of en){
+    e.hp=Math.max(1,Math.ceil(e.hp*cfg.enemyHP));
+    e.max=e.hp;
+  }
+};
+
+// Special enemy AI receives a difficulty-adjusted time step; player physics stays unchanged.
+const _aiWithDifficulty=ai;
+ai=function(e,dt){_aiWithDifficulty(e,dt*(DIFFICULTIES[difficulty]||DIFFICULTIES.medium).enemyRate)};
+
+// Increase or reduce all player weapon hits, including inventory weapons and boss damage.
+const _hitWithDifficulty=hitEnemy;
+hitEnemy=function(e,dm){
+  const cfg=DIFFICULTIES[difficulty]||DIFFICULTIES.medium;
+  _hitWithDifficulty(e,Math.max(.5,dm*cfg.playerDamage));
+};
+
+function hardcoreDeathReset(){
+  // No carried progress survives a Hardcore death. Only the chosen hero's starter weapon remains.
+  game=0;fin=0;dialog=0;hero=0;w=0;cam=0;ph=0;shards=0;score=0;sc0=0;hud.innerHTML='';msg.style.opacity=0;dlg.style.display='none';
+  const starter={knight:0,wizard:5,horseman:6}[choice];
+  inv.w=[WP[starter]];inv.eq=0;inv.i={potion:0,whet:0,tonic:0};inv.bf=0;invOpen=0;rinv();
+  en=[];npcs=[];loot=[];parts=[];plats=[];gate=null;
+  PP.length=0;EP.length=0;SL.length=0;DR.length=0;WV.length=0;VFX.length=0;
+  for(const k of Object.keys(K))K[k]=0;
+  cut('HARDCORE DEATH · EVERYTHING IS LOST',
+    `The Hollow Moon has claimed your journey. Every weapon you found, every consumable, all three Moon Shards, and all Renown are gone. There is no checkpoint and no realm restart. You return to Whispering Vale carrying only ${CH[choice].name}'s starting weapon.`,
+    [['Begin again',()=>enter(0)]]);
+}
+
+// Scale incoming damage and enforce the full-run reset only in Hardcore.
+const _hurtWithDifficulty=hurt;
+hurt=function(n){
+  if(!hero||hero.inv>0)return;
+  const cfg=DIFFICULTIES[difficulty]||DIFFICULTIES.medium;
+  const damage=Math.max(.5,Math.round(n*cfg.incoming*2)/2);
+  if(difficulty==='hardcore'&&hero.hp-damage<=0){hardcoreDeathReset();return}
+  const before=hero.hp;
+  _hurtWithDifficulty(damage);
+  if(hero&&hero.hp<before&&hero.hp>0)hero.inv=Math.max(.5,1/cfg.enemyRate);
+};
+
+// In Hardcore the old realm-reset shortcut is disabled, so it cannot bypass permadeath.
+const _updateHardcoreGuard=update;
+update=function(dt){
+  _updateHardcoreGuard(dt);
+};
+
+// Keep the existing R shortcut in other modes; replace its behavior only while Hardcore is active.
+// The original update loop reads K.r directly, so clear it before that loop can reload the realm.
+addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()==='r'&&difficulty==='hardcore'&&game){e.preventDefault();K.r=0;say('Hardcore has no realm reset. Death restarts the entire journey.');}
+});
+
+// Surface the active mode and numerical health in the existing HUD.
+const _frameWithDifficulty=frame;
+frame=function(){
+  _frameWithDifficulty();
+  if(!hero||!game)return;
+  const cfg=DIFFICULTIES[difficulty]||DIFFICULTIES.medium;
+  hud.innerHTML+=`<br><span style="font-size:11px;color:${difficulty==='hardcore'?'#e89aab':'#d8c59a'}">✦ ${cfg.name.toUpperCase()} · HP ${Math.max(0,hero.hp).toFixed(1)}/${hero.max}</span>`;
+};
+
+document.getElementById('help').innerHTML='A/D or arrows: move · W/Space: jump<br>Left click: attack · Right-click hold/release: charged attack<br>Mouse: aim ranged weapons · E: talk / gate · Q: leave chat<br>I: inventory · 1-9/Tab: weapon · G: drop · H: potion<br>Esc / P: pause · R: restart realm (not in Hardcore)';
+
+/* Pause menu: freezes simulation while leaving the rendered world visible. */
+let paused=false,pauseView='main';
+function clearGameKeys(){for(const k of Object.keys(K))K[k]=0}
+function pauseButtonState(){const b=document.getElementById('pauseBtn');if(b)b.style.display=(game&&hero&&!paused)?'block':'none'}
+function pauseMenu(){
+  pauseView='main';paused=true;clearGameKeys();
+  const cfg=DIFFICULTIES[difficulty]||DIFFICULTIES.medium;
+  ov.style.display='flex';
+  ov.innerHTML=`<div class="pause-wrap">
+    <div class="pause-kicker">VEIL OF THE HOLLOW MOON</div>
+    <div class="pause-title">PAUSED</div>
+    <div class="pause-meta">${CH[choice].name} · ${WD[w].n} · ${cfg.name.toUpperCase()}</div>
+    <div class="pause-rule"></div>
+    <div class="pause-actions">
+      <button class="btn" onclick="resumeGame()">Resume Journey</button>
+      <button class="btn" onclick="confirmRestartRealm()" ${difficulty==='hardcore'?'disabled':''}>Restart Current Realm</button>
+      <button class="btn" onclick="showPauseControls()">Controls &amp; Help</button>
+      <button class="btn" onclick="confirmReturnHome()">Return to Home Page</button>
+    </div>
+    <div class="pause-note ${difficulty==='hardcore'?'pause-danger':''}">${difficulty==='hardcore'?'Hardcore is a permadeath run. Realm restarts are disabled; death erases the run.':'Restarting this realm resets its enemies and local progress, but keeps your carried inventory.'}</div>
+  </div>`;
+  pauseButtonState();
+}
+function resumeGame(){paused=false;pauseView='main';clearGameKeys();ov.style.display='none';pauseButtonState()}
+function showPauseControls(){
+  pauseView='controls';
+  ov.style.display='flex';
+  ov.innerHTML=`<div class="pause-wrap">
+    <div class="pause-kicker">FIELD MANUAL</div><div class="pause-title">CONTROLS</div>
+    <div class="pause-controls">
+      <div><b>A / D or ← / →</b> Move</div>
+      <div><b>W / Space / ↑</b> Jump</div>
+      <div><b>Left mouse</b> Quick attack with equipped weapon</div>
+      <div><b>Hold / release right mouse</b> Charge a stronger, slower attack</div>
+      <div><b>Mouse movement</b> Aim ranged weapons and projectiles</div>
+      <div><b>E / Enter</b> Talk to NPCs / use gates</div>
+      <div><b>Q</b> Close a conversation</div>
+      <div><b>I</b> Open or close inventory</div>
+      <div><b>1–9 / Tab</b> Equip an inventory weapon</div>
+      <div><b>G</b> Drop your equipped weapon</div>
+      <div><b>I → Drop</b> Drop any weapon from inventory</div>
+      <div><b>H</b> Drink a healing potion</div>
+      <div><b>Esc / P</b> Pause or resume</div>
+      <div><b>R</b> Restart this realm (not in Hardcore)</div>
+    </div>
+    <div class="pause-actions"><button class="btn" onclick="pauseMenu()">Back to Pause Menu</button><button class="btn" onclick="resumeGame()">Resume Journey</button></div>
+  </div>`;
+}
+function confirmRestartRealm(){
+  if(difficulty==='hardcore')return;
+  pauseView='confirm-restart';ov.style.display='flex';
+  ov.innerHTML=`<div class="pause-wrap"><div class="pause-kicker">REALM RESET</div><div class="pause-title">RESTART AREA?</div>
+    <div class="pause-note">The current realm will be rebuilt and its enemies and pickups will return. Your collected weapons and carried items stay with you; progress earned in this realm returns to its entry state.</div>
+    <div class="pause-actions"><button class="btn" onclick="restartCurrentRealm()">Restart Realm</button><button class="btn" onclick="pauseMenu()">Cancel</button></div></div>`;
+}
+function restartCurrentRealm(){
+  if(difficulty==='hardcore')return;
+  paused=false;pauseView='main';clearGameKeys();ov.style.display='none';
+  load(w);game=1;dlg.style.display='none';dialog=0;invOpen=0;rinv();say(`${WD[w].n} has been reset. Your inventory remains with you.`);pauseButtonState();
+}
+function confirmReturnHome(){
+  pauseView='confirm-home';ov.style.display='flex';
+  ov.innerHTML=`<div class="pause-wrap"><div class="pause-kicker">LEAVE THIS JOURNEY</div><div class="pause-title">RETURN HOME?</div>
+    <div class="pause-note">Your current realm progress is not saved. Starting a new journey from the title screen begins with your chosen character's starting weapon.</div>
+    <div class="pause-actions"><button class="btn" onclick="returnToHomePage()">Return to Home Page</button><button class="btn" onclick="pauseMenu()">Keep Playing</button></div></div>`;
+}
+function returnToHomePage(){
+  paused=false;pauseView='main';game=0;fin=0;dialog=0;hero=0;invOpen=0;
+  clearGameKeys();dlg.style.display='none';hud.innerHTML='';msg.style.opacity=0;
+  const invEl=document.getElementById('inv');if(invEl)invEl.style.display='none';
+  ov.style.display='flex';home();pauseButtonState();
+}
+function togglePause(){
+  if(paused){resumeGame();return}
+  if(game&&hero&&!fin&&!dialog&&!invOpen)pauseMenu();
+}
+// Capture pause keys before movement/inventory listeners see them. Escape still closes an open inventory first.
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if((k==='escape'||k==='p')&&!e.repeat){
+    if(invOpen&&k==='escape')return;
+    if(dialog&&k==='escape'){e.preventDefault();e.stopImmediatePropagation();dlg.style.display='none';dialog=0;clearGameKeys();return}
+    if(paused){e.preventDefault();e.stopImmediatePropagation();if(pauseView==='main')resumeGame();else pauseMenu();return}
+    if(game&&hero&&!fin&&!dialog&&!invOpen){e.preventDefault();e.stopImmediatePropagation();pauseMenu();return}
+  }
+  if(paused&&['a','d','w',' ','arrowleft','arrowright','arrowup','j','k','e','enter','q','r','g','h','i','tab'].includes(k)){
+    e.preventDefault();e.stopImmediatePropagation();
+  }
+},true);
+// The update chain contains all combat, AI, physics, timers and pickups; skip it while paused.
+const _updateBeforePause=update;
+update=function(dt){if(paused)return;_updateBeforePause(dt)};
+const _frameBeforePauseButton=frame;
+frame=function(){_frameBeforePauseButton();pauseButtonState()};
+
+/* Mouse combat: left-click attacks, right-click charges, and ranged weapons track the cursor. */
+// Keyboard J/K no longer trigger attacks; combat is controlled by the mouse.
+attack=function(){};
+function updateMouseAim(e){
+  if(!e)return;
+  mouseAim.sx=e.clientX;mouseAim.sy=e.clientY;
+  mouseAim.wx=e.clientX+cam;
+  mouseAim.wy=e.clientY-(H-740);
+  mouseAim.seen=true;
+  const wp=inv.w[inv.eq];
+  if(game&&hero&&wp&&wp.t==='r')hero.face=mouseAim.wx>=hero.x?1:-1;
+}
+function mouseCombatReady(){
+  return !!(game&&hero&&!paused&&!fin&&!dialog&&!invOpen&&ov.style.display==='none');
+}
+function fireMouseWeapon(chargeSeconds=0){
+  if(!mouseCombatReady()||!hero||hero.atk>0)return;
+  const wp=inv.w[inv.eq];if(!wp)return;
+  const ratio=Math.max(0,Math.min(1,chargeSeconds/MAX_MOUSE_CHARGE));
+  const charged=chargeSeconds>0;
+  updateMouseAim(mouseAim.seen?{clientX:mouseAim.sx,clientY:mouseAim.sy}:null);
+  const f=mouseAim.seen?(mouseAim.wx>=hero.x?1:-1):hero.face;
+  hero.face=f;
+  const damage=(wp.d+(inv.bf>0?1:0))*(charged?1+(.3+.7*ratio):1);
+  hero.atk=wp.c*(charged?1.28+ratio*.42:1);
+  hero.lastAttackCharge=charged?ratio:0;
+  if(wp.t==='m'){
+    if(wp.f.includes('c')){hero.vx=f*700;hero.dash=.22}
+    const reach=wp.r*(charged?1.22+ratio*.42:1);
+    SL.push({x:hero.x,y:hero.y,f,r:reach,col:wp.col,l:charged?.24:.16,w:wp.f.includes('w'),charge:ratio});
+    en.forEach(e=>{
+      if(e.dead)return;
+      const dx=e.x-hero.x;
+      const inDirection=wp.f.includes('w')||dx*f>-25;
+      const ey=e.ty==='shrike'?e.y:e.y+20;
+      if(inDirection&&Math.abs(dx)<reach+(charged?16:0)&&Math.abs(ey-hero.y)<95+(charged?18:0))hitFx(e,wp,damage);
+    });
+  }else{
+    const originX=hero.x+f*31,originY=hero.y-5;
+    const aimX=mouseAim.seen?mouseAim.wx:hero.x+f*500;
+    const aimY=mouseAim.seen?mouseAim.wy:hero.y-5;
+    const base=Math.atan2(aimY-originY,aimX-originX);
+    const speed=wp.v*(charged?1.12+ratio*.24:1);
+    const spread=wp.n>1?.055:0;
+    for(let i=0;i<wp.n;i++){
+      const a=base+(i-(wp.n-1)/2)*spread;
+      PP.push({x:originX,y:originY,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,g:wp.g,dm:damage,wp,col:wp.col,l:1.4*(charged?1.1+ratio*.22:1),hit:[],charge:ratio});
+    }
+  }
+  burst(hero.x+f*35,hero.y-5,charged?12:6,wp.col);
+}
+
+// Track the cursor continuously so the staff, bow, and projectile direction follow it.
+document.addEventListener('mousemove',updateMouseAim,{passive:true});
+C.addEventListener('mousedown',e=>{
+  if(e.button!==0&&e.button!==2)return;
+  if(!mouseCombatReady())return;
+  e.preventDefault();updateMouseAim(e);
+  if(e.button===0){fireMouseWeapon(0);}
+  else{chargeState={seconds:0};}
+});
+window.addEventListener('mouseup',e=>{
+  if(e.button!==2||!chargeState)return;
+  e.preventDefault();updateMouseAim(e);
+  const held=chargeState.seconds;chargeState=null;
+  fireMouseWeapon(Math.max(.18,held));
+});
+C.addEventListener('contextmenu',e=>{if(game)e.preventDefault()});
+window.addEventListener('blur',()=>{chargeState=null});
+
+// Charge time follows the game clock and freezes with the pause menu.
+const _updateWithMouseCharge=update;
+update=function(dt){
+  _updateWithMouseCharge(dt);
+  if(mouseAim.seen){mouseAim.wx=mouseAim.sx+cam;mouseAim.wy=mouseAim.sy-(H-740);}
+  const aimedWeapon=inv.w[inv.eq];
+  if(mouseCombatReady()&&aimedWeapon&&aimedWeapon.t==='r'&&mouseAim.seen)hero.face=mouseAim.wx>=hero.x?1:-1;
+  if(!chargeState)return;
+  if(!mouseCombatReady()){chargeState=null;return;}
+  chargeState.seconds=Math.min(MAX_MOUSE_CHARGE,chargeState.seconds+dt);
+};
+
+// Cursor reticle, subtle aiming guide, and a visible right-click charge meter.
+const _frameWithMouseAim=frame;
+const _drawWorldWithChargedEffects=drawWorld;
+drawWorld=function(D){
+  _drawWorldWithChargedEffects(D);
+  for(const p of PP){
+    if(!p.charge)continue;
+    const a=Math.atan2(p.vy,p.vx);
+    X.save();X.translate(p.x,p.y);X.rotate(a);
+    X.strokeStyle=p.col;X.globalAlpha=.3+.45*p.charge;X.lineWidth=2+3*p.charge;
+    X.beginPath();X.moveTo(-20-18*p.charge,0);X.lineTo(13,0);X.stroke();X.restore();X.globalAlpha=1;
+    glow(p.x,p.y,25+24*p.charge,p.col,.35+.35*p.charge);
+  }
+  for(const s of SL){
+    if(!s.charge)continue;
+    X.save();X.globalAlpha=.25+.35*s.charge;X.strokeStyle=s.col;X.lineWidth=2+3*s.charge;
+    X.beginPath();X.arc(s.x+s.f*20,s.y,s.r*.82,s.f>0?-1.2:Math.PI-1.2,s.f>0?1.2:Math.PI+1.2);X.stroke();X.restore();
+  }
+};
+
+frame=function(){
+  _frameWithMouseAim();
+  if(!mouseCombatReady()||!mouseAim.seen)return;
+  const wp=inv.w[inv.eq];if(!wp)return;
+  X.save();
+  if(wp.t==='r'){
+    const hx=hero.x-cam+hero.face*24,hy=hero.y+(H-740)-5;
+    X.strokeStyle='rgba(220,202,255,.22)';X.lineWidth=1;X.setLineDash([5,7]);
+    X.beginPath();X.moveTo(hx,hy);X.lineTo(mouseAim.sx,mouseAim.sy);X.stroke();X.setLineDash([]);
+  }
+  const cx=mouseAim.sx,cy=mouseAim.sy;
+  X.strokeStyle=wp.t==='r'?'#d8c5ff':'#e8c986';X.lineWidth=1.5;
+  X.beginPath();X.arc(cx,cy,9,0,Math.PI*2);X.moveTo(cx-15,cy);X.lineTo(cx-5,cy);X.moveTo(cx+5,cy);X.lineTo(cx+15,cy);X.moveTo(cx,cy-15);X.lineTo(cx,cy-5);X.moveTo(cx,cy+5);X.lineTo(cx,cy+15);X.stroke();
+  if(chargeState){
+    const q=Math.min(1,chargeState.seconds/MAX_MOUSE_CHARGE);
+    X.strokeStyle=wp.col;X.lineWidth=3;X.beginPath();X.arc(cx,cy,17,-Math.PI/2,-Math.PI/2+Math.PI*2*q);X.stroke();
+    const bw=112,bh=7,bx=Math.max(8,Math.min(W-bw-8,cx-bw/2)),by=Math.max(8,cy+27);
+    X.fillStyle='rgba(8,6,14,.8)';X.fillRect(bx-3,by-3,bw+6,bh+6);X.fillStyle='#34283e';X.fillRect(bx,by,bw,bh);X.fillStyle=wp.col;X.fillRect(bx,by,bw*q,bh);
+    X.font='11px Georgia';X.textAlign='center';X.fillStyle='#f2e4c8';X.fillText('CHARGING',cx,by+22);
+  }
+  X.restore();
+};
+
+
+/* -------------------------------------------------------------------------
+   Full campaign integration: The Bell Beneath the Moon
+   Adds the cinematic prologue, character-specific story, realm lore,
+   optional guardian-linked quest chains, a quest journal, and expanded endings.
+   Existing movement, combat, inventory, drops, difficulty and pause systems
+   remain the source of gameplay behavior.
+--------------------------------------------------------------------------- */
+const MOON_CAMPAIGN={
+  prologueSeen:false,
+  lore:[],
+  quests:[],
+  guardianDown:[false,false,false,false],
+  finaleChoice:null
+};
+const MOON_QUEST_TEMPLATES=[
+  {realm:0,giver:'Mara the Smith',title:'The Royal Collars',target:3,reward:150,guardianRequired:true,
+   offer:'The beasts roaming the Vale wear pieces of the royal hunting crest. Bring down three of them, then make sure the guardian cannot rise again. I want to know what the king did to his own hounds.',
+   clue:'Their collars were not trophies. Each one bears the same little bell used by the royal kennels. Greyfang was not born a monster.',
+   rewardText:'Mara cleans the old crest and presses a healing draught into your hand. “They were good beasts once. Let that be remembered.”'},
+  {realm:1,giver:'Sister Elian',title:'The Lost Lullaby',target:3,reward:220,guardianRequired:true,
+   offer:'Three forest wardens are trapped inside the corruption. Their bodies are gone, but their spirits cling to the roots. Free them by defeating the blighted creatures that keep them bound, then silence Mother Shrike.',
+   clue:'The spirits remember Queen Seraphine singing to the trees. They say the queen asked the forest to guard her daughter if the Moon ever broke.',
+   rewardText:'Elian gives you a small silver lily. It opens in your palm. “The woods can finally sleep,” she whispers.'},
+  {realm:2,giver:'Captain Vey',title:'The Last Watch',target:3,reward:300,guardianRequired:true,
+   offer:'Three of my sentries still walk these ruins, though there is nothing left to guard. Put their restless forms to rest and defeat the Bellwarden. Then return to me. I owe them a proper farewell.',
+   clue:'The final order was signed by Edric himself: hold the wall and let no one enter the chapel. The soldiers were protecting the king from the truth, not protecting the king from an enemy.',
+   rewardText:'Vey salutes the fallen. He gives you the old watch insignia. “We held the wall because we loved him. I wish he had trusted us.”'},
+  {realm:3,giver:'Dying Guard',title:'The Garden Letter',target:4,reward:400,guardianRequired:false,
+   offer:'The last of the palace guards have become hollow things. Lay four of them to rest, then return. I have a letter for the princess, and no strength left to carry it.',
+   clue:'The letter is from the royal garden. It says Queen Seraphine planted white lilies for Lyra, and begged Edric never to trade the living for the dead.',
+   rewardText:'The guard places the folded letter in your hand. “Tell the princess the garden is still there. Tell her her father was loved before he became afraid.”'}
+];
+function resetMoonCampaign(){
+  MOON_CAMPAIGN.prologueSeen=false;MOON_CAMPAIGN.lore=[];MOON_CAMPAIGN.guardianDown=[false,false,false,false];MOON_CAMPAIGN.finaleChoice=null;
+  MOON_CAMPAIGN.quests=MOON_QUEST_TEMPLATES.map(q=>({...q,status:'locked',kills:0,ready:false,rewarded:false}));
+}
+resetMoonCampaign();
+function addMoonLore(id,title,text){
+  if(MOON_CAMPAIGN.lore.some(x=>x.id===id))return;
+  MOON_CAMPAIGN.lore.push({id,title,text});
+}
+function moonHeroMemory(realm){
+  const lines={
+    knight:[
+      'Aldren remembers the royal gate closing behind him. He had sworn to guard the family inside. He had not been there when the bells stopped.',
+      'Mira’s warning returns to Aldren: the queen’s lullaby was being used as a key. He realizes the king mistook an imitation for a promise.',
+      'The watch insignia bears Aldren’s old unit mark. His soldiers held the wall because they believed he would return.',
+      'Lyra looks at Aldren and remembers the knight who once carried her through the rose garden. She asks him to save her father, if anything remains.'
+    ],
+    wizard:[
+      'Mira recognizes the pattern in the moonlight. It is the same forbidden translation she once made for the royal astrologer.',
+      'The forest repeats a verse Mira translated from the queen’s private journal: never answer a voice that comes from an empty sky.',
+      'The ruined watch orders confirm Mira’s worst fear: her translation gave Edric the final words of the ritual.',
+      'The castle’s runes are written in Mira’s own hand. She must face the part she played in opening the prison.'
+    ],
+    horseman:[
+      'The Grey Rider remembers the king’s sealed letter, the wax still warm when it was placed in his hands. He carried the order that doomed the wardens.',
+      'A silver lily lies on the road. The Rider remembers delivering one to the queen’s garden before the Moon changed.',
+      'The order in the ruins bears the same seal as the letter the Rider carried. He finally understands what his journey set in motion.',
+      'Lyra recognizes the Rider’s old courier badge. She asks whether he ever read the message he carried. He had not dared.'
+    ]
+  };
+  return lines[choice]?.[realm]||'';
+}
+const MOON_PROLOGUE=[
+  {title:'THE MOON WAS A PRISON',text:'Before the kingdoms had names, the first people raised their eyes to a silver Moon and mistook it for a blessing. The oldest chronicles tell another story: the Moon was a seal, and something ancient slept behind it. The bells of Dusk were built to keep the seal strong.'},
+  {title:'A KING IN MOURNING',text:'King Edric ruled wisely for many years. Then Queen Seraphine died, and grief hollowed the king more thoroughly than any curse. Beneath Castle Dusk, his astrologers found a voice inside the Moon that sounded exactly like the queen.'},
+  {title:'THE BARGAIN',text:'The voice promised to return Seraphine if Edric broke the three Moon Seals. He ignored the warnings. The voice was the Hollow One, an ancient presence that had learned to imitate the dead. The seals shattered; the guardians were twisted; the kingdom fell beneath a false moonlight.'},
+  {title:'THREE SHARDS, ONE ROAD',text:'The fragments were carried away by the Vale hound, the forest warden, and the keeper of the last bell. Each still guards a piece of the prison. The way to Castle Dusk will open only when all three guardians have fallen.'}
+];
+function playMoonPrologue(i=0){
+  const p=MOON_PROLOGUE[i];
+  cut('PROLOGUE · THE BELL BENEATH THE MOON',`<div class="story-copy"><div class="sub">${String(i+1).padStart(2,'0')} / ${MOON_PROLOGUE.length}</div><h2 style="color:#e8c986;font-weight:400;letter-spacing:.12em">${p.title}</h2>${p.text}</div>`,[[i===MOON_PROLOGUE.length-1?'Continue':'Next',()=>{
+    if(i<MOON_PROLOGUE.length-1)playMoonPrologue(i+1);
+    else{MOON_CAMPAIGN.prologueSeen=true;addMoonLore('first-chronicle','The Moon-Prison Chronicle','The Moon is not a god or a lantern. It is a prison whose seal was maintained by the bells of Dusk.');intro(0);}
+  }]]);
+}
+const _beginMoonCampaign=begin;
+begin=function(){resetMoonCampaign();_beginMoonCampaign()};
+const _homeMoonCampaign=home;
+home=function(){_homeMoonCampaign();const sub=ov.querySelector('.sub');if(sub)sub.textContent='THE BELL BENEATH THE MOON · FOUR REALMS · ONE BROKEN KINGDOM'};
+const MOON_CHAPTERS=[
+  {title:'WHISPERING VALE',text:'The villages outside Dusk are almost empty. Doors hang open, hearths are cold, and royal hunting bells ring from somewhere beyond the trees. Greyfang, once the king’s loyal hound, guards the first Moon Shard. Find the beast and learn why the royal crest has appeared on the monsters.'},
+  {title:'MOONBROOK WOODS',text:'The road sinks beneath a forest that remembers every name spoken beneath its branches. Silver lilies bloom where the dead should rest. Mother Shrike, once the warden of the woodland spirits, has been twisted into the guardian of the second shard. The trees still know the queen’s lullaby.'},
+  {title:'GREYWATCH RUINS',text:'The kingdom’s last garrison stands frozen in the shape of its final defense. The soldiers did not fall in battle against an invading army; they obeyed a sealed royal order. The Bellwarden keeps the third shard beside the tower bell that rang on the night the Moon broke.'},
+  {title:'CASTLE DUSK',text:'The three shards beat together in your pack. Castle Dusk rises ahead, its towers wreathed in violet fire. Princess Lyra survives within its walls. The Hollow King waits beneath the ruined chapel, where the queen’s garden once grew.'}
+];
+intro=function(i){
+  if(i===0&&!MOON_CAMPAIGN.prologueSeen){playMoonPrologue(0);return;}
+  const c=MOON_CHAPTERS[i],memory=moonHeroMemory(i);
+  const extra=i===0?`<br><br><i>${HK[choice]}</i>`:'';
+  cut(`CHAPTER ${RN[i]} · ${c.title}`,`<div class="story-copy">${c.text}${extra}${memory?`<br><br><span style="color:#cbb9df">${memory}</span>`:''}</div>`,[[i===3?'Enter Castle Dusk':i===0?'Enter the Vale':'Continue',()=>enter(i)]]);
+};
+// Replace the old generic shard clues with the personal memories revealed by each fragment.
+SD[0]='Moon Shard I — Warmth: the first memory carries the scent of the royal garden and a hound waiting at a closed door.';
+SD[1]='Moon Shard II — Her Voice: the second fragment hums the queen’s lullaby. The voice in the Moon was never hers.';
+SD[2]='Moon Shard III — His Name: the final fragment bears a single name beneath the tarnish: EDRIC.';
+BO[0].n='GREYFANG · THE KING’S HOUND';BO[0].l='I guarded the door when she was alive. I have guarded it ever since. He told me she would return.';
+BO[0].half='The scent is gone... why do I still wait?';
+BO[1].n='MOTHER SHRIKE · WARDEN OF MOONBROOK';BO[1].l='The queen asked the woods to keep her daughter safe. I have forgotten which of you I am meant to protect.';
+BO[1].half='The song... I remember the song. Do not let the Moon sing it again.';
+BO[2].n='THE BELLWARDEN · KEEPER OF THE LAST TOLL';BO[2].l='I rang the final bell so the king would not have to hear the truth. Forgive me. I cannot let you wake him.';
+BO[2].half='The bell cannot ring for the dead. It can only warn the living.';
+function moonSetDialogue(name,text){dn.textContent=name;dt.innerHTML=String(text).replace(/\n/g,'<br><br>');dlg.style.display='block';dialog=1;}
+const MOON_ARCHIVES=[
+  {name:'Royal Inscription · The First Bell',id:'first-bell',title:'The First Bell',text:'“When the sky was young, the Moon was made a lock. Three seals were set beneath its light, and the bells of Dusk were tuned to keep them closed. Let no king mistake the voice behind the silver for a voice he loves.”'},
+  {name:'Royal Letter · Seraphine',id:'seraphine-letter',title:'Seraphine’s Last Letter',text:'“Edric, if my illness takes me, grieve with our daughter. Do not bargain with the sky. A voice that promises the dead will return is only asking what it may take from the living.”'},
+  {name:'Watch Order · Greywatch',id:'watch-order',title:'The Last Watch Order',text:'“By order of King Edric: hold the wall and seal the chapel road. No soldier is to enter the lower observatory. The guard is not to question the crown.” The ink is fresh, but the paper is stained with frost.'},
+  {name:'Garden Note · Princess Lyra',id:'garden-note',title:'The Garden Note',text:'“Mother planted white lilies for me in the eastern garden. Father said they would bloom every spring. If he has forgotten the garden, please tell him it still exists. Please tell him he was loved before he became afraid.”'}
+];
+const _loadMoonCampaign=load;
+load=function(i){
+  _loadMoonCampaign(i);
+  const gs=plats.filter(p=>p[1]===650&&p[2]>180);
+  const p=gs[Math.min(2,Math.max(0,gs.length-1))];
+  if(p){const a=MOON_ARCHIVES[i];if(a)npcs.push({x:p[0]+Math.min(p[2]-70,p[2]*.72),y:650,name:a.name,text:a.text,o:1,archiveId:a.id,archiveTitle:a.title});}
+  if(i===3){const lyraGround=plats.filter(p=>p[1]===650&&p[2]>180).sort((a,b)=>Math.abs(a[0]+a[2]/2-WD[3].len*.38)-Math.abs(b[0]+b[2]/2-WD[3].len*.38))[0];if(lyraGround)npcs.push({x:lyraGround[0]+lyraGround[2]*.55,y:650,name:'Princess Lyra',text:'I am Lyra, the king’s daughter. My mother planted white lilies in the eastern garden. My father promised they would bloom every spring. He has forgotten them. Please, when you find him, remind him what he loved before he became afraid.',storyKey:'lyra'});}
+};
+const MOON_HERO_LINES={
+  knight:'Aldren: “I wore the king’s crest. If this began beneath his roof, I will see it ended.”',
+  wizard:'Mira: “I translated the old words. I will not pretend my hands are clean.”',
+  horseman:'The Grey Rider: “I carried the king’s sealed orders. I will learn what they set in motion.”'
+};
+const MOON_QUEST_FLAVOR={
+  knight:'Aldren recognizes the old royal marks. “I know these symbols. They belonged to the people I swore to protect.”',
+  wizard:'Mira studies the sigil. “This is older than the royal court. The Moon has been teaching them its language for generations.”',
+  horseman:'The Rider recognizes the courier seal. “I carried an order with this mark. I should have opened it.”'
+};
+function moonTalkNpc(n){
+  if(n.archiveId){
+    const a=MOON_ARCHIVES[w];addMoonLore(n.archiveId,a.title,a.text);
+    moonSetDialogue(a.title,a.text+'\n\n'+MOON_HERO_LINES[choice]);return;
+  }
+  const q=MOON_CAMPAIGN.quests[w];
+  if(q&&n.name===q.giver){
+    if(q.status==='locked'){
+      q.status='active';q.guardianDown=!q.guardianRequired||!!MOON_CAMPAIGN.guardianDown[w];
+      if(q.kills>=q.target&&q.guardianDown)q.ready=true;
+      moonSetDialogue(n.name,q.offer+'\n\n'+MOON_QUEST_FLAVOR[choice]+'\n\nQuest accepted: '+q.title+'. Defeat '+q.target+' corrupted creatures and the realm guardian, then return here.');
+      return;
+    }
+    if(q.status==='active'&&q.ready){
+      q.status='complete';q.rewarded=true;score+=q.reward;
+      if(inv&&inv.i)inv.i.potion=(inv.i.potion||0)+1;
+      addMoonLore('quest-'+w,q.title,q.clue);
+      moonSetDialogue(n.name,q.rewardText+'\n\nReward: '+q.reward+' Renown and one healing potion.\n\n'+q.clue);
+      say(q.title+' completed — '+q.reward+' Renown');return;
+    }
+    if(q.status==='complete'){
+      moonSetDialogue(n.name,'You have done enough. The dead can rest, and the truth can be carried forward.\n\n'+q.clue);return;
+    }
+    const bossText=q.guardianDown?'The guardian has fallen. Return to me when the remaining creatures have been laid to rest.':'The guardian still guards the shard. The road will not be safe until it falls.';
+    moonSetDialogue(n.name,`${q.title}\n\nCorrupted creatures: ${Math.min(q.kills,q.target)}/${q.target}.\nGuardian defeated: ${q.guardianDown?'Yes':'No'}.\n\n${bossText}`);return;
+  }
+  const personal=MOON_HERO_LINES[choice];
+  const main=n.text||'The silence has taken much from this place.';
+  const id='npc-'+w+'-'+n.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  addMoonLore(id,n.name,main);
+  moonSetDialogue(n.name,main+'\n\n'+personal);
+}
+const _restartMoonCampaign=restartCurrentRealm;
+restartCurrentRealm=function(){const q=MOON_CAMPAIGN.quests[w];if(q){q.kills=0;q.ready=false;q.guardianDown=false;}MOON_CAMPAIGN.guardianDown[w]=false;_restartMoonCampaign();};
+const _actMoonCampaign=act;
+act=function(){
+  if(dialog){_actMoonCampaign();return;}
+  if(!hero||!npcs)return;
+  const n=npcs.find(a=>Math.abs(a.x-hero.x)<90);
+  if(n){moonTalkNpc(n);return;}
+  _actMoonCampaign();
+};
+// Defeating realm creatures advances the optional quest; defeating its guardian is the final step.
+const _hitMoonCampaign=hitEnemy;
+hitEnemy=function(e,dm){
+  const wasDead=!!e.dead;
+  _hitMoonCampaign(e,dm);
+  if(wasDead||!e.dead)return;
+  const q=MOON_CAMPAIGN.quests[w];
+  if(e.boss){
+    MOON_CAMPAIGN.guardianDown[w]=true;
+    if(q&&q.status==='active')q.guardianDown=true;
+    const bossId=e.ty==='hound'?'greyfang':e.ty==='shrike'?'mother-shrike':e.ty==='toller'?'bellwarden':'hollow-king';
+    addMoonLore('boss-'+bossId,e.name||bossId,e.line||'A guardian falls, and the Moon remembers.');
+    if(q&&q.status==='active'&&q.kills>=q.target&&(!q.guardianRequired||q.guardianDown)){q.ready=true;say('The path is clear. Return to '+q.giver+' to complete '+q.title+'.');}
+  }else if(e.kind!==3&&q&&q.status==='active'&&q.kills<q.target){
+    q.kills++;
+    if(q.kills>=q.target){
+      if(!q.guardianRequired||q.guardianDown){q.ready=true;say(q.title+': return to '+q.giver+' for your reward.');}
+      else say(q.title+': creatures defeated. The guardian still stands.');
+    }
+  }
+  if(e.kind===3){
+    addMoonLore('edric-confession','The King’s Confession','Edric mistook the Hollow One’s imitation of Seraphine for a promise. He shattered the seals because he could not accept her death.');
+  }
+};
+// When the player collects the last needed kill after the guardian has fallen, the quest becomes ready.
+const _updateMoonCampaign=update;
+update=function(dt){
+  const before=shards;
+  _updateMoonCampaign(dt);
+  if(shards>before){
+    if(shards===1){
+      addMoonLore('memory-warmth','A Memory of Warmth','A little warmth lives inside the first shard. For an instant, a hound waits at a garden door while a woman’s voice calls it home.');
+      moonShardMemory(0);
+    }else if(shards===3){
+      addMoonLore('memory-name','A Name in the Silver','The final shard carries the king’s name. The three fragments are not keys alone: they hold the memories the Hollow One tried to consume.');
+      moonShardMemory(2);
+    }
+  }
+  const q=MOON_CAMPAIGN.quests[w];
+  if(q&&q.status==='active'&&q.kills>=q.target&&q.guardianDown)q.ready=true;
+};
+function moonShardMemory(which){
+  const pages=which===0?[
+    ['THE FIRST MEMORY','A warm garden. A white lily. A great hound rests beside a door while Queen Seraphine hums a lullaby. The memory ends when a bell rings beneath the earth.'],
+    ['A PROMISE','The king kneels beside the queen’s empty bed. A voice from the Moon says it can bring her back. The shard grows cold in your hand.']
+  ]:[
+    ['THE LAST MEMORY','Aldren, Mira, or the Grey Rider — whoever carries the shards — sees the same truth: the guardians were not chosen by chance. They were the last keepers of the seals.'],
+    ['THE NAME','The king’s name is written inside the Moon: Edric. The prison is weakening because the Hollow One has made a home inside his grief.']
+  ];
+  game=0;let idx=0;
+  const next=()=>{const p=pages[idx];cut('A MEMORY WITHIN THE SHARD',`<div class="story-copy"><div class="sub">${p[0]}</div>${p[1]}</div>`,[[idx===pages.length-1?'Return to the realm':'Continue',()=>{idx++;if(idx<pages.length)next();else{ov.style.display='none';game=1;say('The Moon Shard remembers. The journey continues.')}}]]);};next();
+}
+vision=function(){
+  addMoonLore('memory-voice','The Queen’s Voice','The voice in the Moon was an imitation. Seraphine warned Edric never to bargain with the sky, but the Hollow One learned her voice and used it to open the prison.');
+  const pages=[
+    ['THE SECOND MEMORY','A woman stands in the royal garden, pressing a letter into a child’s hand. “If I am gone, grieve with our daughter. Do not bargain with the sky.”'],
+    ['THE FALSE VOICE','The king hears his wife calling from the Moon. The voice knows every tenderness, every private word. But it casts no reflection in the silver water.'],
+    ['THE TRUTH','The shards were never simply keys. They are the last memories of the guardians and of the king before grief hollowed him. Carry them home.']
+  ];
+  game=0;let idx=0;const next=()=>{const p=pages[idx];cut('A VISION · '+p[0],`<div class="story-copy">${p[1]}</div>`,[[idx===pages.length-1?'Carry on':'Continue',()=>{idx++;if(idx<pages.length)next();else{ov.style.display='none';game=1;say('You now know what answered the king.')}}]]);};next();
+};
+// A small field journal pauses the world and records the main objective, side quest, and found lore.
+function openMoonJournal(){
+  if(!game||!hero||paused||invOpen||dialog||fin)return;
+  paused=true;clearGameKeys();pauseView='journal';
+  renderMoonJournal();
+}
+function renderMoonJournal(){
+  const q=MOON_CAMPAIGN.quests[w];
+  const main=w<3?(shards>w?'The guardian’s shard is claimed. Reach the realm gate.':'Defeat '+(w===0?'Greyfang':w===1?'Mother Shrike':'the Bellwarden')+' and collect the Moon Shard.'):'Defeat King Edric beneath Castle Dusk, then choose the fate of the Moon.';
+  const questHtml=q?(q.status==='locked'?`<div class="journal-line"><b>${q.title}</b><br>Not yet accepted. Speak with ${q.giver}.</div>`:q.status==='complete'?`<div class="journal-line"><b>${q.title} · COMPLETE</b><br>${q.clue}</div>`:`<div class="journal-line"><b>${q.title}</b><br>Corrupted creatures: ${Math.min(q.kills,q.target)}/${q.target}<br>Guardian: ${q.guardianDown?'Defeated':'Still standing'}<br><span class="muted">${q.ready?'Return to '+q.giver+' for your reward.':'Complete both steps, then return to '+q.giver+'.'}</span></div>`):'<div class="journal-line">No side quest is recorded for this realm.</div>';
+  const loreHtml=MOON_CAMPAIGN.lore.length?MOON_CAMPAIGN.lore.slice().reverse().map(x=>`<div class="journal-line"><b>${x.title}</b><br>${x.text}</div>`).join(''):'<div class="journal-line muted">No memories or records discovered yet. Speak with the people of the realm and inspect the stone tablets.</div>';
+  ov.style.display='flex';
+  ov.innerHTML=`<div class="story-wrap"><div class="kicker">FIELD JOURNAL · ${WD[w].n.toUpperCase()}</div><h2>THE BELL BENEATH THE MOON</h2><div class="muted">${CH[choice].name} · ${DIFFICULTIES[difficulty].name} · Renown ${score}</div><div class="journal-section"><div class="kicker">MAIN QUEST</div><div class="journal-line"><b>${w===3?'THE HOLLOW KING':'THE THREE MOON SEALS'}</b><br>${main}<br><span class="muted">Moon Shards: ${shards}/3</span></div></div><div class="journal-section"><div class="kicker">SIDE QUEST</div>${questHtml}</div><div class="journal-section"><div class="kicker">RECOVERED MEMORIES & RECORDS (${MOON_CAMPAIGN.lore.length})</div>${loreHtml}</div><div class="story-actions"><button class="btn" onclick="renderMoonJournal()">Refresh Journal</button><button class="btn" onclick="closeMoonJournal()">Return to Game</button></div></div>`;
+}
+function closeMoonJournal(){paused=false;pauseView='main';clearGameKeys();ov.style.display='none';pauseButtonState()}
+function ensureMoonJournalButton(){
+  let b=document.getElementById('storyJournalBtn');
+  if(!b){b=document.createElement('button');b.id='storyJournalBtn';b.type='button';b.textContent='JOURNAL';b.setAttribute('aria-label','Open quest journal');b.addEventListener('click',openMoonJournal);document.body.appendChild(b);}
+  b.style.display=(game&&hero&&!paused&&!fin)?'block':'none';
+}
+const _frameMoonJournal=frame;
+frame=function(){_frameMoonJournal();ensureMoonJournalButton()};
+document.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()==='j'&&!e.repeat&&game&&hero&&!paused&&!invOpen&&!dialog&&!fin){e.preventDefault();e.stopImmediatePropagation();openMoonJournal();}
+},true);
+// Keep journal and NPC dialogue controls available in the on-screen field guide.
+document.getElementById('help').innerHTML+=' · J: journal';
+// Hardcore death resets the optional quests and discovered records with the rest of the run.
+const _hardcoreDeathMoon=hardcoreDeathReset;
+hardcoreDeathReset=function(){resetMoonCampaign();MOON_CAMPAIGN.prologueSeen=true;_hardcoreDeathMoon();};
+// Expand the ending choice into a character-aware epilogue and a final lingering mystery.
+finale=function(){
+  game=0;
+  const line=choice==='knight'?'Aldren kneels and removes the crest he once wore for Edric.':choice==='wizard'?'Mira closes the book of forbidden names. The last page burns without flame.':'The Grey Rider lays the king’s sealed letter beside the crown. At last, the message has been delivered.';
+  cut('THE KING REMEMBERS',`<div class="story-copy">The Hollow King collapses. The crown rolls across the chapel stones, and the Moon holds its breath. For one heartbeat, Edric is only a grieving man again.\n\n“Seraphine,” he whispers. “I heard her voice. I thought I could bring her home.”\n\n${line}\n\nPrincess Lyra steps from the garden arch. The three shards rise from your pack. The Hollow One speaks from the silver sky: “Give me the crown, and nothing you loved will ever leave you again.”</div>`,[['Choose the fate of the Moon',()=>cut('THE LAST CHOICE',`<div class="story-copy">The shards glow with the memories of the guardians. Destroy them and the prison will close, but the dead will remain dead. Keep the crown and the Hollow One will grant you power, but the kingdom will belong to it forever.</div>`,[['Shatter the Moon · The Dawn',()=>ending(0)],['Claim the Crown · The Hollow Crown',()=>ending(1)]])]]);
+};
+ending=function(b){
+  MOON_CAMPAIGN.finaleChoice=b;
+  const heroEnd={
+    knight:b? 'Aldren takes the throne, but the royal crest on his armor darkens. He has become the guard of a kingdom that can never see dawn.':'Aldren lays his sword at the foot of the broken throne. He has finally kept his oath—not by saving the king, but by saving the people.',
+    wizard:b? 'Mira becomes keeper of the Moon’s new laws. Her forbidden book opens by itself, and a fresh page writes her name.':'Mira returns the royal translations to the ashes. For the first time, the stars above Dusk are silent, and she is grateful.',
+    horseman:b? 'The Grey Rider carries the crown through every realm. No road is closed to him now, but every village falls silent as he passes.':'The Grey Rider rides to the ruined gates and burns the sealed orders. The road ahead is empty, but for once he chooses where it leads.'
+  }[choice];
+  const pages=b?[
+    'You lift the crown. The Moon does not fight you. It kneels. The bells ring again, on your command, for a kingdom that no longer remembers why they stopped.',
+    heroEnd,
+    'In the garden, the lilies stay closed. The night will never end, and no one remembers it should. A second shadow appears behind the Moon. The Hollow One has found a new vessel.'
+  ]:[
+    'You break the three shards. The memories fall into Edric’s chest like rain finding its river. He weeps for the first time in a year, and the Hollow Moon fractures above Castle Dusk.',
+    heroEnd,
+    'Dawn climbs the broken roof. In the Vale one bell begins to ring, then every bell in the kingdom. In the garden, a white lily opens. Far beyond the known realms, another bell answers from the dark.'
+  ];
+  cards(b?'ENDING · THE HOLLOW CROWN':'ENDING · THE DAWN',pages.concat([`Renown: ${score}<br><br><i>VEIL OF THE HOLLOW MOON — THE BELL BENEATH THE MOON</i><br><br>THE END... FOR NOW.`]),0);
+};
+
+
+home();requestAnimationFrame(loop);
+</script></body></html>
